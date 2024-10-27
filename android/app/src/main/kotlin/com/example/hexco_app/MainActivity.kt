@@ -1,4 +1,4 @@
-package com.example.hexco_app
+package com.hexco_app
 
 import io.flutter.embedding.android.FlutterActivity
 

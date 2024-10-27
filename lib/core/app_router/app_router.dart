@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:hexco_app/src/onborading/presentation/pages/get_started/get_started.dart';
-import 'package:hexco_app/src/onborading/presentation/pages/sign_in/signin.dart';
-import 'package:hexco_app/src/onborading/presentation/pages/sign_up/sign_up.dart';
-import 'package:hexco_app/src/onborading/presentation/pages/splash/splash.dart';
+import 'package:hexco_app/src/auth/presentation/bottom_nav/main_page.dart';
+import 'package:hexco_app/src/auth/presentation/bottom_nav/pages/home/home.dart';
+import 'package:hexco_app/src/auth/presentation/pages/get_started/get_started.dart';
+import 'package:hexco_app/src/auth/presentation/pages/sign_in/signin.dart';
+import 'package:hexco_app/src/auth/presentation/pages/sign_up/sign_up.dart';
+import 'package:hexco_app/src/auth/presentation/pages/splash/splash.dart';
 
 class AppRouter {
   final GoRouter _router;
@@ -14,7 +16,7 @@ class AppRouter {
       GoRoute(
         path: '/splash',
         name: 'splash',
-        builder: (context, state) => const SplashPage(),
+        builder: (context, state) =>const  SplashPage(),
       ),
       GoRoute(
         path: '/get-started',
@@ -24,12 +26,24 @@ class AppRouter {
       GoRoute(
         path: '/sign-in',
         name: 'signIn',
-        builder: (context, state) => const SiginPage(),
+        builder: (context, state) =>  SiginPage(),
       ),
       GoRoute(
         path: '/sign-up',
         name: 'signUp',
-        builder: (context, state) => const SignUpPage(),
+        builder: (context, state) =>  SignUpPage(),
+      ),
+
+      GoRoute(
+        path: '/home-page',
+        name: 'home',
+        builder: (context, state) => const HomePage(),
+      ),
+
+       GoRoute(
+        path: '/main-page',
+        name: 'main',
+        builder: (context, state) =>  MainPage(),
       ),
     ],
     redirect: (context, state) {
