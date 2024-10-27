@@ -41,3 +41,11 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Firebase files
+# Ignoring Firebase configuration files
+ios/Runner/GoogleService-Info.plist
+android/app/google-services.json
+
+# Environment configuration
+.env
