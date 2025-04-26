@@ -7,7 +7,7 @@ TextStyle getRegularTextStyle({
   FontWeight fontWeight = FontWeight.normal,
 }) {
   return GoogleFonts.poppins(
-    fontSize: fontSize,
+    fontSize: fontSize??15,
     color: fontColor,
     fontWeight: fontWeight,
   );

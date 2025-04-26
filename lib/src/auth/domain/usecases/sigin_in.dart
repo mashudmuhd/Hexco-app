@@ -7,8 +7,8 @@ import '../respository/auth_repository.dart';
 
 class SignInUseCase implements UseCase<Either,SiginInRequest>{
   @override
-  Future<Either> call({SiginInRequest? params}) {
-    throw sl<AuthRepository>().signIn(params!);
+  Future<Either> call({SiginInRequest? params})async {
+    return await sl<AuthRepository>().signIn(params!);
   }
   
 }

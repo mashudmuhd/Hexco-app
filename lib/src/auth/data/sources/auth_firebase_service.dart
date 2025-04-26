@@ -1,28 +1,41 @@
 import 'dart:math';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dartz/dartz.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:hexco_app/common/failure.dart';
 import 'package:hexco_app/core/configs/type_def.dart';
 import 'package:hexco_app/src/auth/data/models/create_user_request.dart';
+import 'package:hexco_app/src/auth/domain/entities/user.dart';
 import 'package:logger/logger.dart';
+
+import '../../../../core/auth_service.dart';
+import '../../../../service_locator.dart';
 
 abstract class AuthFirebaseService {
   ResultVoid signUp(CreateUserRequest createUserRequest);
   ResultVoid signIn(SiginInRequest siginInRequest);
+  ResultVoid logout();
 }
 
 class AuthFirebaseServiceImp extends AuthFirebaseService {
+  final FirebaseAuth _auth = FirebaseAuth.instance;
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   @override
   ResultVoid signIn(SiginInRequest siginInRequest) async {
     try {
       //signim email and password
-      await FirebaseAuth.instance.signInWithEmailAndPassword(
+      final userCredential= await _auth.signInWithEmailAndPassword(
         email: siginInRequest.email,
         password: siginInRequest.password,
       );
+     // Save user ID and login status
+     final authService = sl<AuthService>();
+     await authService.setUserId(userCredential.user!.uid);
+     await authService.setLoggedIn(true);
+
       //  success
-      return const Right(null);
+      return const  Right(null);
     } on FirebaseAuthException catch (e) {
       //  exceptions sign-in
       String message = _handleFirebaseAuthError(e);
@@ -34,15 +47,32 @@ class AuthFirebaseServiceImp extends AuthFirebaseService {
   @override
   ResultVoid signUp(CreateUserRequest createUserRequest) async {
     try {
-      await FirebaseAuth.instance.createUserWithEmailAndPassword(
+      // 1. Create user in Firebase Authentication
+     final userDetails = await _auth.createUserWithEmailAndPassword(
           email: createUserRequest.email, password: createUserRequest.password);
-      return const Right(null);
+     // 2. Get the UID from the newly created user
+     final String uid = userDetails.user!.uid;
+     // 3. Prepare user data for Firestore
+     final userData = {
+       'uid': uid,
+       'fullName': createUserRequest.fullName,
+       'email': createUserRequest.email,
+       'skill':createUserRequest.skill,
+       'createdAt': FieldValue.serverTimestamp(),
+       'updatedAt': FieldValue.serverTimestamp(),
+     };
+
+     //  Create user document in Firestore
+     await _firestore.collection('users').doc(uid).set(userData);
+
+     return const Right(null);
     } on FirebaseAuthException catch (e) {
       String message = _handleFirebaseAuthError(e);
       //  Logger().w(message);
       return Left(ServerFailure(message));
     }
   }
+
 
   // Error messages
   String _handleFirebaseAuthError(FirebaseAuthException e) {
@@ -59,6 +89,18 @@ class AuthFirebaseServiceImp extends AuthFirebaseService {
         return 'The email format is invalid.';
       default:
         return 'An unknown error occurred. Please check your credentials.';
+    }
+  }
+
+  @override
+  ResultVoid logout() async{
+    try {
+      await _auth.signOut();
+      final authService = sl<AuthService>();
+      await authService.clearAuthData();
+      return const Right(null);
+    } catch (e) {
+      return Left(ServerFailure('Logout failed: $e'));
     }
   }
 }

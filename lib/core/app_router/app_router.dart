@@ -7,6 +7,9 @@ import 'package:hexco_app/src/auth/presentation/pages/sign_in/signin.dart';
 import 'package:hexco_app/src/auth/presentation/pages/sign_up/sign_up.dart';
 import 'package:hexco_app/src/auth/presentation/pages/splash/splash.dart';
 
+import '../../service_locator.dart';
+import '../auth_service.dart';
+
 class AppRouter {
   final GoRouter _router;
 
@@ -46,8 +49,27 @@ class AppRouter {
         builder: (context, state) =>  MainPage(),
       ),
     ],
-    redirect: (context, state) {
-      return null; 
+    redirect: (BuildContext context, GoRouterState state) {
+      final authService = sl<AuthService>();
+      final isLoggedIn = authService.isLoggedIn();
+      final isSplash = state.matchedLocation == '/splash';
+      final isAuthRoute = state.matchedLocation == '/sign-in' ||
+          state.matchedLocation == '/sign-up' ||
+          state.matchedLocation == '/get-started';
+      // If we're on the splash screen, decide where to go next
+      if (isSplash) {
+        return isLoggedIn ? '/main-page' : '/get-started';
+      }
+      // If user is not logged in and trying to access protected routes
+      if (!isLoggedIn && !isAuthRoute && !isSplash) {
+        return '/get-started';
+      }
+      // If user is logged in and trying to access auth routes
+      if (isLoggedIn && isAuthRoute) {
+        return '/main-page';
+      }
+      // No redirect needed
+      return null;
     },
   );
 

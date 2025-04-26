@@ -14,6 +14,7 @@ class SignUpPage extends StatelessWidget {
   final TextEditingController _email = TextEditingController();
   final TextEditingController _password = TextEditingController();
   final TextEditingController _confirmPassword = TextEditingController();
+  final TextEditingController _skill = TextEditingController();
 
   @override
   Widget build(BuildContext context) {
@@ -56,10 +57,16 @@ class SignUpPage extends StatelessWidget {
                       icon: Icons.person_outline,
                     ),
                     TextfieldWidget(
+                      controller: _skill,
+                      label: "Skill",
+                      icon: Icons.work_outline,
+                    ),
+                    TextfieldWidget(
                       controller: _email,
                       label: "Email",
                       icon: Icons.email_outlined,
                     ),
+                    
                     TextfieldWidget(
                       controller: _password,
                       label: "Password",
@@ -82,6 +89,7 @@ class SignUpPage extends StatelessWidget {
                           context.read<SignUpCubit>().signUp(
                             CreateUserRequest(
                               fullName: _fullName.text,
+                              skill: _skill.text,
                               email: _email.text,
                               password: _password.text,
                             ),

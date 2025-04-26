@@ -32,9 +32,9 @@ class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateM
     );
 
     _controller.forward(); // Start the zoom-in animation
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      redirect();
-    });
+    // WidgetsBinding.instance.addPostFrameCallback((_) {
+    //   redirect();
+    // });
   }
 
   @override
@@ -77,7 +77,7 @@ class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateM
   Future<void> redirect() async {
     await Future.delayed(const Duration(seconds: 2));
     if (mounted) {
-      context.go('/get-started'); 
+      context.go('/get-started');
     }
-  } 
+  }
 }

@@ -17,13 +17,19 @@ import 'package:flutter/foundation.dart'
 class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {
-      return web;
+      throw UnsupportedError(
+        'DefaultFirebaseOptions have not been configured for web - '
+        'you can reconfigure this by running the FlutterFire CLI again.',
+      );
     }
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
         return android;
       case TargetPlatform.iOS:
-        return ios;
+        throw UnsupportedError(
+          'DefaultFirebaseOptions have not been configured for ios - '
+          'you can reconfigure this by running the FlutterFire CLI again.',
+        );
       case TargetPlatform.macOS:
         throw UnsupportedError(
           'DefaultFirebaseOptions have not been configured for macos - '
@@ -46,30 +52,11 @@ class DefaultFirebaseOptions {
     }
   }
 
-  static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyCgRbacD3KwwbbBeNlidQrh-rb83p8KDik',
-    appId: '1:492646956307:web:b56b8f51a026ae21d26ee6',
-    messagingSenderId: '492646956307',
-    projectId: 'hexco-a8518',
-    authDomain: 'hexco-a8518.firebaseapp.com',
-    storageBucket: 'hexco-a8518.appspot.com',
-    measurementId: 'G-9WGKH1KCMG',
-  );
-
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyAxTm6W3zNaDSJd1QU0qaILMmxqfhPnMvU',
-    appId: '1:492646956307:android:e2b431327490167dd26ee6',
-    messagingSenderId: '492646956307',
-    projectId: 'hexco-a8518',
-    storageBucket: 'hexco-a8518.appspot.com',
-  );
-
-  static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyCzPCqU_8k9vWm5W9SljKFzZbAjw2V37LE',
-    appId: '1:492646956307:ios:5c4cb15dc1d2be4fd26ee6',
-    messagingSenderId: '492646956307',
-    projectId: 'hexco-a8518',
-    storageBucket: 'hexco-a8518.appspot.com',
-    iosBundleId: 'com.example.hexcoApp',
+    apiKey: 'AIzaSyDKVbUGELOkAOURtMiWcetFsnxquTJKbiw',
+    appId: '1:569100552941:android:52726775b21d415baadae4',
+    messagingSenderId: '569100552941',
+    projectId: 'hexco-b13d7',
+    storageBucket: 'hexco-b13d7.firebasestorage.app',
   );
 }

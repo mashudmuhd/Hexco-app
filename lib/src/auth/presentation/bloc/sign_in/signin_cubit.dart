@@ -4,13 +4,15 @@ import 'package:hexco_app/core/validation.dart';
 import 'package:hexco_app/service_locator.dart';
 
 import '../../../data/models/create_user_request.dart';
+import '../../../data/sources/auth_firebase_service.dart';
 import '../../../domain/usecases/sigin_in.dart';
 
 part 'signin_state.dart';
 
 class SigninCubit extends Cubit<SignInState> {
    final SignInUseCase signInUseCase;
-  SigninCubit() :signInUseCase = sl<SignInUseCase>(), super(SignInInitial());
+   final AuthFirebaseService authService;
+  SigninCubit() :signInUseCase = sl<SignInUseCase>(),authService = sl<AuthFirebaseService>(), super(SignInInitial());
 
 
 
@@ -26,8 +28,6 @@ class SigninCubit extends Cubit<SignInState> {
       return;
     }
 
-
-    
     final result = await signInUseCase.call(params: request);
     result.fold(
       (failure) => emit(SignInFailure(failure.message)),

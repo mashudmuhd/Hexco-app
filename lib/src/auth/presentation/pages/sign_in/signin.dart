@@ -17,6 +17,7 @@ class SiginPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    print("signed in");
     return BlocProvider(
       create: (context) => SigninCubit(),
       child: Scaffold(
