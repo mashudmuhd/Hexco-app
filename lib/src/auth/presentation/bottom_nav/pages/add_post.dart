@@ -1,7 +1,14 @@
+import 'dart:io';
+
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:hexco_app/core/configs/style_manager/font_style.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:file_picker/file_picker.dart';
+
+import '../../../../add_post/presentation/post_bloc.dart';
 
 class AddPostPage extends StatefulWidget {
   const AddPostPage({super.key});
@@ -12,7 +19,10 @@ class AddPostPage extends StatefulWidget {
 
 class _AddPostPageState extends State<AddPostPage> {
   final ImagePicker _imagePicker = ImagePicker();
-  final FilePicker _filePicker = FilePicker.platform;
+  final TextEditingController _captionController = TextEditingController();
+
+  String? _pickedFilePath;
+  bool _isVideo = false;
 
   Future<void> _showUploadOptions() async {
     await showModalBottomSheet(
@@ -69,9 +79,10 @@ class _AddPostPageState extends State<AddPostPage> {
         imageQuality: 85,
       );
       if (image != null) {
-        // Handle image upload
-        debugPrint('Image path: ${image.path}');
-        _showUploadSuccess('Image uploaded successfully');
+        setState(() {
+          _pickedFilePath = image.path;
+          _isVideo = false;
+        });
       }
     } catch (e) {
       _showUploadError('Failed to pick image: ${e.toString()}');
@@ -85,74 +96,149 @@ class _AddPostPageState extends State<AddPostPage> {
         maxDuration: const Duration(minutes: 5),
       );
       if (video != null) {
-        // Handle video upload
-        debugPrint('Video path: ${video.path}');
-        _showUploadSuccess('Video uploaded successfully');
+        setState(() {
+          _pickedFilePath = video.path;
+          _isVideo = true;
+        });
       }
     } catch (e) {
       _showUploadError('Failed to pick video: ${e.toString()}');
     }
   }
 
-  Future<void> _pickDocument() async {
-    try {
-      final FilePickerResult? result = await _filePicker.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: ['pdf'],
-        allowMultiple: false,
-      );
+  void _clearPickedFile() {
+    setState(() {
+      _pickedFilePath = null;
+      _isVideo = false;
+      _captionController.clear();
+    });
+  }
 
-      if (result != null && result.files.isNotEmpty) {
-        final file = result.files.first;
-        if (file.path != null) {
-          // Handle PDF upload
-          debugPrint('PDF path: ${file.path}');
-          _showUploadSuccess('PDF uploaded successfully');
-        }
-      }
-    } on PlatformException catch (e) {
-      _showUploadError('Platform error: ${e.toString()}');
-    } catch (e) {
-      _showUploadError('Failed to pick document: ${e.toString()}');
+  void _uploadPost() {
+    final userId = FirebaseAuth.instance.currentUser?.uid;
+    final caption = _captionController.text;
+
+    if (_pickedFilePath != null && caption.isNotEmpty) {
+      context.read<PostBloc>().add(CreatePostEvent(
+        userId: userId ?? '',
+        filePath: _pickedFilePath!,
+        text: caption,
+        isVideo: _isVideo,
+      ));
+
+      _showUploadSuccess('Uploading...');
+      _clearPickedFile();
+    } else {
+      _showUploadError('Pick a file and enter caption!');
     }
   }
 
   void _showUploadSuccess(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
   void _showUploadError(String error) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(error)),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
   }
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        ListView(
-          padding: const EdgeInsets.only(bottom: 80),
+    return BlocConsumer<PostBloc, PostState>(
+      listener: (context, state) {
+        if (state is PostCreated) {
+          _showUploadSuccess('Post Created Successfully!');
+        }
+        if (state is PostError) {
+          _showUploadError(state.message);
+        }
+      },
+      builder: (context, state) {
+        return Stack(
           children: [
-            // Your main content
-          ],
-        ),
-        Positioned(
-          bottom: 20,
-          right: 20,
-          child: FloatingActionButton(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(30),
+            ListView(
+              padding: const EdgeInsets.only(bottom: 100),
+              children: [
+                if (_pickedFilePath != null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 80),
+                    child: Card(
+                      margin: const EdgeInsets.all(16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          children: [
+                            Stack(
+                              children: [
+                                _isVideo
+                                    ? Container(
+                                  height: 200,
+                                  width: double.infinity,
+                                  color: Colors.black26,
+                                  child: const Center(child: Icon(Icons.videocam, size: 50)),
+                                )
+                                    : Image.file(
+                                  File(_pickedFilePath!),
+                                  height: 200,
+                                  width: double.infinity,
+                                  fit: BoxFit.cover,
+                                ),
+                                Positioned(
+                                  top: 8,
+                                  right: 8,
+                                  child: GestureDetector(
+                                    onTap: _clearPickedFile,
+                                    child: const CircleAvatar(
+                                      backgroundColor: Colors.black54,
+                                      child: Icon(Icons.close, color: Colors.white),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            TextField(
+                              controller: _captionController,
+                              decoration: const InputDecoration(
+                                hintText: 'Enter caption...',
+                                border: OutlineInputBorder(),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            ElevatedButton(
+                              onPressed: _uploadPost,
+                              child:  Text('Post',style: getRegularTextStyle(fontColor: Colors.white),),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 20),
+              ],
             ),
-            backgroundColor: Colors.blue,
-            elevation: 4,
-            onPressed: _showUploadOptions,
-            child: const Icon(Icons.add, size: 30),
-          ),
-        ),
-      ],
+            Positioned(
+              bottom: 20,
+              right: 20,
+              child: FloatingActionButton(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(30),
+                ),
+                backgroundColor: Colors.white,
+                elevation: 4,
+                onPressed: _showUploadOptions,
+                child: const Icon(Icons.add, size: 30),
+              ),
+            ),
+            if (state is PostLoading)
+              const Center(
+                child: CircularProgressIndicator(),
+              ),
+          ],
+        );
+      },
     );
   }
 }

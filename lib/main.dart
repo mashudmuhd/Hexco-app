@@ -1,10 +1,17 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:hexco_app/core/app_router/app_router.dart';
 import 'package:hexco_app/core/configs/theme/app_theme.dart';
 import 'package:hexco_app/firebase_options.dart';
 import 'package:hexco_app/service_locator.dart';
+import 'package:hexco_app/src/add_post/domain/use_case/create_post_usecase.dart';
+import 'package:hexco_app/src/add_post/domain/use_case/get_approved_post_usecase.dart';
+import 'package:hexco_app/src/add_post/domain/use_case/toggle_like_usecase.dart';
+import 'package:hexco_app/src/add_post/domain/use_case/upload_post_usecase.dart';
+import 'package:hexco_app/src/add_post/presentation/post_bloc.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -17,6 +24,7 @@ Future<void> main() async {
   );
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await initializeDependencies();
+  await dotenv.load(fileName: ".env");
   runApp(const MyApp());
 
 }
@@ -26,12 +34,23 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
      final AppRouter appRouter = AppRouter();
-    return MaterialApp.router(
+    return MultiBlocProvider(
+         providers: [
+         BlocProvider<PostBloc>(
+         create: (context) => PostBloc(
+       getPosts: sl<GetApprovedPostsUseCase>(),
+       uploadMedia: sl<UploadMediaUseCase>(),
+       createPost: sl<CreatePostUseCase>(),
+       toggleLike: sl<ToggleLikeUseCase>(),
+     ),
+    ),
+    // Add other bloc providers if needed
+    ],child: MaterialApp.router(
       debugShowCheckedModeBanner: false,
       title: 'Flutter Demo',
       theme: AppTheme.lightTheme,
       routerConfig: appRouter.router,
-      
-    );
+
+    ));
   }
 }

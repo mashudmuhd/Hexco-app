@@ -1,5 +1,14 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloudinary/cloudinary.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get_it/get_it.dart';
+import 'package:hexco_app/src/add_post/data/repository/post_repo_impl.dart';
+import 'package:hexco_app/src/add_post/data/sources/remote_data_sources.dart';
+import 'package:hexco_app/src/add_post/domain/repository/post_repository.dart';
+import 'package:hexco_app/src/add_post/domain/use_case/create_post_usecase.dart';
+import 'package:hexco_app/src/add_post/domain/use_case/get_approved_post_usecase.dart';
+import 'package:hexco_app/src/add_post/domain/use_case/toggle_like_usecase.dart';
+import 'package:hexco_app/src/add_post/domain/use_case/upload_post_usecase.dart';
 import 'package:hexco_app/src/auth/data/repository/auth_repo_impl.dart';
 import 'package:hexco_app/src/auth/data/sources/auth_firebase_service.dart';
 import 'package:hexco_app/src/auth/domain/respository/auth_repository.dart';
@@ -31,4 +40,34 @@ Future<void>initializeDependencies()async{
   sl.registerSingleton<SignUpUseCase>(SignUpUseCase());
   sl.registerSingleton<SignInUseCase>(SignInUseCase());
   sl.registerSingleton<UserProfileUseCase>(UserProfileUseCase());
+
+
+  final cloudinary = Cloudinary.signedConfig(
+    cloudName: 'dmyx1nj9r',
+    apiKey: '754925518654252',
+    apiSecret: 'vDvox88p6j1ZwrWh1Q0c4bvNP-U',
+  );
+
+
+  // Data Sources
+  sl.registerLazySingleton<PostRemoteDataSource>(
+        () => PostRemoteDataSourceImpl(
+      firestore: FirebaseFirestore.instance,
+      auth: FirebaseAuth.instance,
+      cloudinary: cloudinary,
+    ),
+  );
+
+  // Repositories
+  sl.registerLazySingleton<PostRepository>(
+        () => PostRepositoryImpl(sl<PostRemoteDataSource>()),
+  );
+
+// Use Cases
+  sl.registerLazySingleton(() => GetApprovedPostsUseCase(sl<PostRepository>()));
+  sl.registerLazySingleton(() => UploadMediaUseCase(sl<PostRepository>()));
+  sl.registerLazySingleton(() => CreatePostUseCase(sl<PostRepository>()));
+  sl.registerLazySingleton(() => ToggleLikeUseCase(sl<PostRepository>()));
+
+
 }
