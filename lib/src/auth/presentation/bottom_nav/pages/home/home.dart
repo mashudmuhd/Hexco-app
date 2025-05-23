@@ -1,10 +1,16 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:hexco_app/core/app_router/app_router.dart';
 import 'package:hexco_app/src/add_post/presentation/post_bloc.dart';
+import 'package:hexco_app/src/auth/data/sources/auth_firebase_service.dart';
+import 'package:hexco_app/src/user_profile/presentation/bloc/profile_cubit.dart';
 import 'package:intl/intl.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../../../../../core/configs/style_manager/font_style.dart';
+import '../../../../../../service_locator.dart';
 import '../../../../../add_post/domain/entities/add_post_entity.dart';
 
 class HomePage extends StatelessWidget {
@@ -29,13 +35,15 @@ class HomePage extends StatelessWidget {
           } else if (state is PostLoaded) {
             final posts = state.posts;
             if (posts.isEmpty) {
-              return  Center(child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.search_rounded,size: 40,color: Colors.white,),
-                  Text('No posts available.',style:getCustomTitleText(fontSize: 15),)
-                ],
-              ));
+              return Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.search_rounded, size: 40, color: Colors.white),
+                    Text('No posts available.', style: getCustomTitleText(fontSize: 15)),
+                  ],
+                ),
+              );
             }
             return _buildPostList(posts);
           } else if (state is PostError) {
@@ -48,11 +56,12 @@ class HomePage extends StatelessWidget {
   }
 
   Widget _buildPostList(List<PostEntity> posts) {
+    final userId = FirebaseAuth.instance.currentUser?.uid ?? '';
     return ListView.builder(
       itemCount: posts.length,
       itemBuilder: (context, index) {
         final post = posts[index];
-        return PostItem(post: post);
+        return PostItem(post: post, userId: userId);
       },
     );
   }
@@ -60,8 +69,13 @@ class HomePage extends StatelessWidget {
 
 class PostItem extends StatelessWidget {
   final PostEntity post;
+  final String userId;
 
-  const PostItem({super.key, required this.post});
+  const PostItem({
+    super.key,
+    required this.post,
+    required this.userId,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -76,7 +90,13 @@ class PostItem extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(post.userName ?? 'Anonymous', style: getRegularTextStyle()),
+                  InkWell(
+                    onTap: () {
+                      final userId = post.userId;
+                      context.push('/user-profile/$userId');
+                    },
+                    child: Text(post.userName ?? 'Anonymous', style: getRegularTextStyle()),
+                  ),
                   Text(_formatTimestamp(post.timestamp), style: getRegularTextStyle()),
                 ],
               ),
@@ -120,14 +140,47 @@ class PostItem extends StatelessWidget {
           ),
           Row(
             children: [
-              IconButton(
-                icon: const Icon(Icons.favorite_border_outlined, color: Colors.red),
-                onPressed: () {},
+              // Like Button with Count
+              BlocBuilder<PostBloc, PostState>(
+                builder: (context, state) {
+                  final isLiked = post.likes.contains(userId);
+                  return Row(
+                    children: [
+                      IconButton(
+                        icon: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 200),
+                          child: Icon(
+                            isLiked ? Icons.favorite : Icons.favorite_border,
+                            key: ValueKey<bool>(isLiked),
+                            color: isLiked ? Colors.red : Colors.red[300],
+                          ),
+                        ),
+                        onPressed: () {
+                          context.read<PostBloc>().add(
+                              ToggleLikeEvent(postId: post.id)
+                          );
+                        },
+                      ),
+                      Text(
+                        post.likes.length.toString(),
+                        style: getRegularTextStyle(
+                          fontSize: 14,
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
-              IconButton(
-                icon: const Icon(Icons.chat_bubble_outline, color: Colors.blueAccent),
-                onPressed: () {},
-              ),
+              const SizedBox(width: 16),
+
+              // Comment Button
+              // IconButton(
+              //   icon: const Icon(Icons.chat_bubble_outline),
+              //   color: Colors.blueAccent,
+              //   onPressed: () {
+              //     // Handle comment action
+              //   },
+              // ),
             ],
           ),
         ],
@@ -169,7 +222,6 @@ class PostItem extends StatelessWidget {
     return DateFormat('MMM d, yyyy').format(timestamp);
   }
 }
-
 
 class VideoPlayerWidget extends StatefulWidget {
   final String url;

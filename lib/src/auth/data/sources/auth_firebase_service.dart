@@ -5,12 +5,12 @@ import 'package:dartz/dartz.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:hexco_app/common/failure.dart';
 import 'package:hexco_app/core/configs/type_def.dart';
+import 'package:hexco_app/service_locator.dart';
 import 'package:hexco_app/src/auth/data/models/create_user_request.dart';
-import 'package:hexco_app/src/auth/domain/entities/user.dart';
 import 'package:logger/logger.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/auth_service.dart';
-import '../../../../service_locator.dart';
 
 abstract class AuthFirebaseService {
   ResultVoid signUp(CreateUserRequest createUserRequest);
@@ -25,17 +25,16 @@ class AuthFirebaseServiceImp extends AuthFirebaseService {
   ResultVoid signIn(SiginInRequest siginInRequest) async {
     try {
       //signim email and password
-      final userCredential= await _auth.signInWithEmailAndPassword(
+     final userCredential= await FirebaseAuth.instance.signInWithEmailAndPassword(
         email: siginInRequest.email,
         password: siginInRequest.password,
       );
-     // Save user ID and login status
+      // Save user ID and login status
      final authService = sl<AuthService>();
      await authService.setUserId(userCredential.user!.uid);
      await authService.setLoggedIn(true);
-
       //  success
-      return const  Right(null);
+      return const Right(null);
     } on FirebaseAuthException catch (e) {
       //  exceptions sign-in
       String message = _handleFirebaseAuthError(e);
@@ -64,15 +63,13 @@ class AuthFirebaseServiceImp extends AuthFirebaseService {
 
      //  Create user document in Firestore
      await _firestore.collection('users').doc(uid).set(userData);
-
-     return const Right(null);
+      return const Right(null);
     } on FirebaseAuthException catch (e) {
       String message = _handleFirebaseAuthError(e);
       //  Logger().w(message);
       return Left(ServerFailure(message));
     }
   }
-
 
   // Error messages
   String _handleFirebaseAuthError(FirebaseAuthException e) {
@@ -84,17 +81,18 @@ class AuthFirebaseServiceImp extends AuthFirebaseService {
       case 'user-not-found':
         return 'No user found with this email. Please sign up.';
       case 'user-disabled':
-        return 'This user account has been disabled.';
+        return 'This user account has bxeen disabled.';
       case 'invalid-email':
         return 'The email format is invalid.';
       default:
-        return 'An unknown error occurred. Please check your credentials.';
+        return 'Unknown error occurred. Please check your credentials or try again later.';
     }
   }
+  
 
   @override
   ResultVoid logout() async{
-    try {
+     try {
       await _auth.signOut();
       final authService = sl<AuthService>();
       await authService.clearAuthData();

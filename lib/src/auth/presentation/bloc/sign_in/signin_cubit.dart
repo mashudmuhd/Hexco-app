@@ -27,7 +27,6 @@ class SigninCubit extends Cubit<SignInState> {
       emit(SignInFailure(validationError));
       return;
     }
-
     final result = await signInUseCase.call(params: request);
     result.fold(
       (failure) => emit(SignInFailure(failure.message)),

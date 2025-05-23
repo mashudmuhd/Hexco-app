@@ -14,6 +14,11 @@ import 'package:hexco_app/src/auth/data/sources/auth_firebase_service.dart';
 import 'package:hexco_app/src/auth/domain/respository/auth_repository.dart';
 import 'package:hexco_app/src/auth/domain/usecases/sigin_in.dart';
 import 'package:hexco_app/src/auth/domain/usecases/sign_up.dart';
+import 'package:hexco_app/src/chat/data/repository/messaging_repository_impl.dart';
+import 'package:hexco_app/src/chat/data/sources/messaging_remote_data_source.dart';
+import 'package:hexco_app/src/chat/domain/repository/messaging_repository.dart';
+import 'package:hexco_app/src/chat/domain/usecases/get_message_usecase.dart';
+import 'package:hexco_app/src/chat/domain/usecases/messaging_usecase.dart';
 import 'package:hexco_app/src/user_profile/data/repository/profile_repo_imp.dart';
 import 'package:hexco_app/src/user_profile/data/sources/get_profile_data_source.dart';
 import 'package:hexco_app/src/user_profile/domain/repository/profile_repository.dart';
@@ -57,10 +62,19 @@ Future<void>initializeDependencies()async{
       cloudinary: cloudinary,
     ),
   );
-
+sl.registerLazySingleton<MessagingRemoteDataSource>(
+  () => MessagingRemoteDataSourceImpl(
+    firestore: sl(),
+    auth: sl(),
+  ),
+);
   // Repositories
   sl.registerLazySingleton<PostRepository>(
         () => PostRepositoryImpl(sl<PostRemoteDataSource>()),
+  );
+
+  sl.registerLazySingleton<MessagingRepository>(
+        () => MessagingRepositoryImpl(),
   );
 
 // Use Cases
@@ -68,6 +82,14 @@ Future<void>initializeDependencies()async{
   sl.registerLazySingleton(() => UploadMediaUseCase(sl<PostRepository>()));
   sl.registerLazySingleton(() => CreatePostUseCase(sl<PostRepository>()));
   sl.registerLazySingleton(() => ToggleLikeUseCase(sl<PostRepository>()));
+  sl.registerLazySingleton(() => SendMessageUseCase());
+  sl.registerLazySingleton(() => GetMessagesUseCase());
+  
+
+
+
+
+
 
 
 }

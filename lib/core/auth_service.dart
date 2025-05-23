@@ -6,7 +6,6 @@ class AuthService {
   static const _isLoggedInKey = 'is_logged_in';
 
   final SharedPreferences _prefs;
-
   AuthService(this._prefs);
 
   // Save user login status

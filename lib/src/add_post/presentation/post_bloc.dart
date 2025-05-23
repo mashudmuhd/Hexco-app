@@ -121,12 +121,46 @@ class PostBloc extends Bloc<PostEvent, PostState> {
       Emitter<PostState> emit,
       ) async {
     final userId = _auth.currentUser!.uid;
+
+    // Save current posts if we're in PostLoaded state
+    List<PostEntity>? currentPosts;
+    if (state is PostLoaded) {
+      currentPosts = (state as PostLoaded).posts;
+
+      // Optimistic update - modify the local post list
+      final updatedPosts = currentPosts.map((post) {
+        if (post.id == event.postId) {
+          final isLiked = post.likes.contains(userId);
+          return post.copyWith(
+            likes: isLiked
+                ? post.likes.where((id) => id != userId).toList()
+                : [...post.likes, userId],
+          );
+        }
+        return post;
+      }).toList();
+
+      emit(PostLoaded(updatedPosts));
+    }
+
+    // Make the API call
     final result = await toggleLike.call(
       params: ToggleLikeParams(postId: event.postId, userId: userId),
     );
+
     result.fold(
-          (failure) => emit(PostError(failure.message)),
-          (_) => emit(LikeToggled(event.postId)),
+          (failure) {
+        // Revert to original state if error occurs
+        if (currentPosts != null) {
+          emit(PostLoaded(currentPosts!));
+        }
+        emit(PostError(failure.message));
+      },
+          (_) {
+        // On success, keep the optimistic update
+        // Optionally, you could refresh the posts here:
+        // add(LoadPostsEvent());
+      },
     );
   }
 

@@ -37,6 +37,7 @@ class MessagePage extends StatelessWidget {
             children: [
               const Text(
                 '12:30 PM',
+                
                 style: TextStyle(fontSize: 12, color: Colors.grey),
               ),
               const SizedBox(height: 4),

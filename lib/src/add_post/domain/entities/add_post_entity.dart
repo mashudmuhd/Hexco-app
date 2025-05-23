@@ -26,4 +26,35 @@ class PostEntity {
     this.likes = const [],
     this.comments = 0,
   });
+
+  // Add this copyWith method
+  PostEntity copyWith({
+    String? id,
+    String? userId,
+    String? userName,
+    String? userAvatar,
+    String? text,
+    String? mediaUrl,
+    String? mediaType,
+    String? thumbnailUrl,
+    DateTime? timestamp,
+    bool? isApproved,
+    List<String>? likes,
+    int? comments,
+  }) {
+    return PostEntity(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      userName: userName ?? this.userName,
+      userAvatar: userAvatar ?? this.userAvatar,
+      text: text ?? this.text,
+      mediaUrl: mediaUrl ?? this.mediaUrl,
+      mediaType: mediaType ?? this.mediaType,
+      thumbnailUrl: thumbnailUrl ?? this.thumbnailUrl,
+      timestamp: timestamp ?? this.timestamp,
+      isApproved: isApproved ?? this.isApproved,
+      likes: likes ?? this.likes,
+      comments: comments ?? this.comments,
+    );
+  }
 }

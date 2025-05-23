@@ -55,13 +55,17 @@ class ProfilePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-
+    // Get the user ID from AuthService
+    final authService = sl<AuthService>();
+    final userId = authService.getUserId();
+    print("currect user$userId");
+  
     return Padding(
       padding: const EdgeInsets.all(20.0),
       child: BlocProvider(
         create: (context) =>
         ProfileCubit()
-          ..getProfile('current_user_id'),
+          ..getProfile(userId!),
         child: BlocBuilder<ProfileCubit, ProfileState>(
           builder: (context, state) {
             if (state is ProfileLoading) {
@@ -69,7 +73,6 @@ class ProfilePage extends StatelessWidget {
             } else if (state is ProfileError) {
               return Center(child: Text(state.message));
             } else if (state is ProfileLoaded) {
-              print(state.profile.fullName);
               return _buildProfileContent(context, state.profile);
             }
             return _buildProfileContent(context, null);
@@ -84,7 +87,7 @@ class ProfilePage extends StatelessWidget {
     return ListView(
       children: [
         Text("PROFILE", style: getCustomTitleText(fontSize: 30),),
-        SizedBox(height: 70,),
+        const SizedBox(height: 70,),
         Row(
           children: [
             const CircleAvatar(

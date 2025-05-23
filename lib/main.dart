@@ -12,6 +12,9 @@ import 'package:hexco_app/src/add_post/domain/use_case/get_approved_post_usecase
 import 'package:hexco_app/src/add_post/domain/use_case/toggle_like_usecase.dart';
 import 'package:hexco_app/src/add_post/domain/use_case/upload_post_usecase.dart';
 import 'package:hexco_app/src/add_post/presentation/post_bloc.dart';
+import 'package:hexco_app/src/chat/domain/usecases/get_message_usecase.dart';
+import 'package:hexco_app/src/chat/domain/usecases/messaging_usecase.dart';
+import 'package:hexco_app/src/chat/presentation/bloc/messaging_bloc_bloc.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -44,6 +47,7 @@ class MyApp extends StatelessWidget {
        toggleLike: sl<ToggleLikeUseCase>(),
      ),
     ),
+    BlocProvider<MessagingBloc>(create: (context)=>MessagingBloc(getMessages:sl<GetMessagesUseCase>() , sendMessage: sl<SendMessageUseCase>()))
     // Add other bloc providers if needed
     ],child: MaterialApp.router(
       debugShowCheckedModeBanner: false,
