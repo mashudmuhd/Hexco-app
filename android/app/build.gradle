@@ -10,9 +10,9 @@ plugins {
 
 android {
     namespace = "com.hexco_app"
-    compileSdk = flutter.compileSdkVersion
+    // Set the compileSdkVersion to 35
+    compileSdkVersion 35
     ndkVersion = flutter.ndkVersion
-
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_1_8
         targetCompatibility = JavaVersion.VERSION_1_8
@@ -24,7 +24,8 @@ android {
 
     defaultConfig {
         applicationId = "com.hexco_app"
-        minSdk = 23  // Update this line to 23
+        minSdk = 23
+        targetSdkVersion 35
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
