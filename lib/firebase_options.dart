@@ -26,10 +26,7 @@ class DefaultFirebaseOptions {
       case TargetPlatform.android:
         return android;
       case TargetPlatform.iOS:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for ios - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return ios;
       case TargetPlatform.macOS:
         throw UnsupportedError(
           'DefaultFirebaseOptions have not been configured for macos - '
@@ -53,10 +50,20 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyDKVbUGELOkAOURtMiWcetFsnxquTJKbiw',
-    appId: '1:569100552941:android:52726775b21d415baadae4',
-    messagingSenderId: '569100552941',
-    projectId: 'hexco-b13d7',
-    storageBucket: 'hexco-b13d7.firebasestorage.app',
+    apiKey: 'AIzaSyAxTm6W3zNaDSJd1QU0qaILMmxqfhPnMvU',
+    appId: '1:492646956307:android:e2b431327490167dd26ee6',
+    messagingSenderId: '492646956307',
+    projectId: 'hexco-a8518',
+    storageBucket: 'hexco-a8518.firebasestorage.app',
   );
+
+  static const FirebaseOptions ios = FirebaseOptions(
+    apiKey: 'AIzaSyCzPCqU_8k9vWm5W9SljKFzZbAjw2V37LE',
+    appId: '1:492646956307:ios:5c4cb15dc1d2be4fd26ee6',
+    messagingSenderId: '492646956307',
+    projectId: 'hexco-a8518',
+    storageBucket: 'hexco-a8518.firebasestorage.app',
+    iosBundleId: 'com.example.hexcoApp',
+  );
+
 }

@@ -8,7 +8,6 @@ import '../../domain/repository/post_repository.dart';
 import '../models/post_model.dart';
 import '../sources/remote_data_sources.dart';
 
-
 class PostRepositoryImpl implements PostRepository {
   final PostRemoteDataSource remoteDataSource;
 
@@ -42,7 +41,6 @@ class PostRepositoryImpl implements PostRepository {
     }
   }
 
-
   @override
   Future<Either<Failure, void>> toggleLike(String postId, String userId) async {
     try {
@@ -56,23 +54,14 @@ class PostRepositoryImpl implements PostRepository {
   @override
   Stream<Either<Failure, List<PostEntity>>> getApprovedPosts() {
     return remoteDataSource.getApprovedPosts().transform(
-      StreamTransformer<List<PostEntity>, Either<Failure, List<PostEntity>>>.fromHandlers(
-        handleData: (posts, sink) => sink.add(Right(posts)),
-        handleError: (error, stackTrace, sink) {
-          sink.add(Left(error is Failure ? error : ServerFailure(error.toString())));
-        },
-      ),
-    );
+          StreamTransformer<List<PostEntity>,
+              Either<Failure, List<PostEntity>>>.fromHandlers(
+            handleData: (posts, sink) => sink.add(Right(posts)),
+            handleError: (error, stackTrace, sink) {
+              sink.add(Left(
+                  error is Failure ? error : ServerFailure(error.toString())));
+            },
+          ),
+        );
   }
-
-
-
-
-
-
-
-
-
-
-
 }

@@ -6,14 +6,14 @@ import 'package:hexco_app/src/auth/presentation/bottom_nav/pages/add_post.dart';
 import 'package:hexco_app/src/auth/presentation/bottom_nav/pages/home/home.dart';
 import 'package:hexco_app/src/auth/presentation/bottom_nav/pages/message.dart';
 import 'package:hexco_app/src/auth/presentation/bottom_nav/pages/profile.dart';
-import 'package:hexco_app/src/auth/presentation/bottom_nav/pages/rewards.dart';
+import 'package:hexco_app/src/skills/presentation/pages/search_page.dart';
 
 class MainPage extends StatelessWidget {
   final List<Widget> _pages = const [
     HomePage(),
     MessagePage(),
     AddPostPage(),
-    RewardsPage(),
+    SearchPage(),
     ProfilePage()
   ];
 
@@ -37,32 +37,32 @@ class MainPage extends StatelessWidget {
   }
 
   Widget _buildBottomNavigationBar() {
-  return BlocBuilder<BottomNavBarBloc, BottomNavBarState>(
-    builder: (context, state) {
-      return ClipRRect(
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(20.0),
-          topRight: Radius.circular(20.0),
-        ),
-        child: BottomNavigationBar(
-          iconSize: 30,
-          backgroundColor: AppColors.bottomBarColor,
-          selectedItemColor: Colors.white,
-          unselectedItemColor: AppColors.primaryColor,
-          currentIndex: state.selectedIndex,
-          type: BottomNavigationBarType.fixed,
-          onTap: (index) => context.read<BottomNavBarBloc>().add(SelectTab(index)),
-          items: const [
-            BottomNavigationBarItem(icon: Icon(Icons.home), label: ''),
-            BottomNavigationBarItem(icon: Icon(Icons.message), label: ''),
-            BottomNavigationBarItem(icon: Icon(Icons.add), label: ''),
-            BottomNavigationBarItem(icon: Icon(Icons.star), label: ''),
-            BottomNavigationBarItem(icon: Icon(Icons.person), label: ''),
-          ],
-        ),
-      );
-    },
-  );
-}
-
+    return BlocBuilder<BottomNavBarBloc, BottomNavBarState>(
+      builder: (context, state) {
+        return ClipRRect(
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(20.0),
+            topRight: Radius.circular(20.0),
+          ),
+          child: BottomNavigationBar(
+            iconSize: 30,
+            backgroundColor: AppColors.bottomBarColor,
+            selectedItemColor: Colors.white,
+            unselectedItemColor: AppColors.primaryColor,
+            currentIndex: state.selectedIndex,
+            type: BottomNavigationBarType.fixed,
+            onTap: (index) =>
+                context.read<BottomNavBarBloc>().add(SelectTab(index)),
+            items: const [
+              BottomNavigationBarItem(icon: Icon(Icons.home), label: ''),
+              BottomNavigationBarItem(icon: Icon(Icons.message), label: ''),
+              BottomNavigationBarItem(icon: Icon(Icons.add), label: ''),
+              BottomNavigationBarItem(icon: Icon(Icons.star), label: ''),
+              BottomNavigationBarItem(icon: Icon(Icons.person), label: ''),
+            ],
+          ),
+        );
+      },
+    );
+  }
 }

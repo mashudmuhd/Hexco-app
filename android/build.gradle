@@ -1,11 +1,12 @@
-
 buildscript {
     repositories {
         google()
         mavenCentral()
     }
     dependencies {
-    
+        // Required by dependencies: AGP 8.9.1 or higher
+        classpath 'com.android.tools.build:gradle:8.7.0'
+        // Optional: Google Services for FlutterFire
         classpath 'com.google.gms:google-services:4.3.15'
     }
 }

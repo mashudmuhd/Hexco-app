@@ -7,14 +7,13 @@ import '../../../../core/auth_service.dart';
 import '../../../../service_locator.dart';
 import '../../../auth/domain/respository/auth_repository.dart';
 
-class UserProfileUseCase implements UseCase<Either,String>{
+class UserProfileUseCase implements UseCase<Either, String> {
   @override
-  Future<Either>call({String? params})async {
-     if (params == null || params.isEmpty) {
-      return const Left(ServerFailure('User ID cannot be empty')); 
+  Future<Either> call({String? params}) async {
+    if (params == null || params.isEmpty) {
+      return const Left(ServerFailure('User ID cannot be empty'));
     }
     String userId = params;
     return await sl<ProfileRepository>().getProfile(userId);
   }
-
 }

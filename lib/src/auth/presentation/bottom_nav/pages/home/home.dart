@@ -39,8 +39,10 @@ class HomePage extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.search_rounded, size: 40, color: Colors.white),
-                    Text('No posts available.', style: getCustomTitleText(fontSize: 15)),
+                    const Icon(Icons.search_rounded,
+                        size: 40, color: Colors.white),
+                    Text('No posts available.',
+                        style: getCustomTitleText(fontSize: 15)),
                   ],
                 ),
               );
@@ -95,9 +97,11 @@ class PostItem extends StatelessWidget {
                       final userId = post.userId;
                       context.push('/user-profile/$userId');
                     },
-                    child: Text(post.userName ?? 'Anonymous', style: getRegularTextStyle()),
+                    child: Text(post.userName ?? 'Anonymous',
+                        style: getRegularTextStyle()),
                   ),
-                  Text(_formatTimestamp(post.timestamp), style: getRegularTextStyle()),
+                  Text(_formatTimestamp(post.timestamp),
+                      style: getRegularTextStyle()),
                 ],
               ),
             ],
@@ -118,21 +122,22 @@ class PostItem extends StatelessWidget {
                       borderRadius: BorderRadius.circular(15.0),
                       child: post.mediaType == 'image'
                           ? Image.network(
-                        post.mediaUrl!,
-                        fit: BoxFit.cover,
-                        height: 200,
-                        width: double.infinity,
-                      )
+                              post.mediaUrl!,
+                              fit: BoxFit.cover,
+                              height: 200,
+                              width: double.infinity,
+                            )
                           : SizedBox(
-                        height: 200,
-                        width: double.infinity,
-                        child: VideoPlayerWidget(url: post.mediaUrl!),
-                      ),
+                              height: 200,
+                              width: double.infinity,
+                              child: VideoPlayerWidget(url: post.mediaUrl!),
+                            ),
                     ),
                   const SizedBox(height: 10),
                   Text(
                     post.text ?? '',
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    style: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                 ],
               ),
@@ -156,9 +161,9 @@ class PostItem extends StatelessWidget {
                           ),
                         ),
                         onPressed: () {
-                          context.read<PostBloc>().add(
-                              ToggleLikeEvent(postId: post.id)
-                          );
+                          context
+                              .read<PostBloc>()
+                              .add(ToggleLikeEvent(postId: post.id));
                         },
                       ),
                       Text(
@@ -173,14 +178,18 @@ class PostItem extends StatelessWidget {
               ),
               const SizedBox(width: 16),
 
-              // Comment Button
-              // IconButton(
-              //   icon: const Icon(Icons.chat_bubble_outline),
-              //   color: Colors.blueAccent,
-              //   onPressed: () {
-              //     // Handle comment action
-              //   },
-              // ),
+              // Message Button
+              IconButton(
+                icon: const Icon(Icons.message_outlined),
+                color: Colors.purple,
+                onPressed: () {
+                  context.push('/chat-screen', extra: {
+                    'receiverId': post.userId,
+                    'receiverName': post.userName ?? 'User',
+                    'receiverProfile': '',
+                  });
+                },
+              ),
             ],
           ),
         ],
@@ -205,7 +214,9 @@ class PostItem extends StatelessWidget {
 
   String _handleToday(Duration difference) {
     if (difference.inHours == 0) {
-      return difference.inMinutes < 1 ? "Now" : "${difference.inMinutes} min ago";
+      return difference.inMinutes < 1
+          ? "Now"
+          : "${difference.inMinutes} min ago";
     }
     return _handleHours(difference.inHours);
   }
@@ -270,7 +281,9 @@ class _VideoPlayerWidgetState extends State<VideoPlayerWidget> {
                 ),
                 onPressed: () {
                   setState(() {
-                    _controller.value.isPlaying ? _controller.pause() : _controller.play();
+                    _controller.value.isPlaying
+                        ? _controller.pause()
+                        : _controller.play();
                   });
                 },
               ),

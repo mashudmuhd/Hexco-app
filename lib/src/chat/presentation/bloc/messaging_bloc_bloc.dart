@@ -31,7 +31,10 @@ class MessagingBloc extends Bloc<MessagingEvent, MessagingState> {
     SendMessageEvent event,
     Emitter<MessagingState> emit,
   ) async {
-    emit(MessagingLoading());
+    // We do NOT emit Loading or MessageSent here.
+    // Emitting a new state would replace 'MessagesLoadedStream', causing the UI to go blank.
+    // The Firestore stream will automatically pick up the new message and update the UI.
+
     try {
       final message = MessageEntity(
         id: _firestore.collection('messages').doc().id,
@@ -44,11 +47,17 @@ class MessagingBloc extends Bloc<MessagingEvent, MessagingState> {
 
       final result = await sendMessage(params: message);
       result.fold(
-        (failure) => emit(MessagingError(failure.message)),
-        (_) => emit(MessageSent()),
+        (failure) {
+          // Ideally we would emit an error state here, but that would also hide the list.
+          // For now, we log it. A better approach would be to have a separate 'actionStatus' stream or use a 'SideEffect' pattern.
+          print('Error sending message: ${failure.message}');
+        },
+        (_) {
+          // Success! Do nothing. The stream will update.
+        },
       );
     } catch (e) {
-      emit(MessagingError('Failed to send message: $e'));
+      print('Exception sending message: $e');
     }
   }
 
@@ -70,15 +79,15 @@ class MessagingBloc extends Bloc<MessagingEvent, MessagingState> {
         otherUserId: event.otherUserId,
       ));
 
-     result.fold(
-      (failure) {
-        emit(MessagingError(failure.message));
-      },
-      (messageStream) {
-        // Instead of using emit.forEach(), directly emit the stream
-        emit(MessagesLoadedStream(messageStream));
-      },
-    );
+      result.fold(
+        (failure) {
+          emit(MessagingError(failure.message));
+        },
+        (messageStream) {
+          // Instead of using emit.forEach(), directly emit the stream
+          emit(MessagesLoadedStream(messageStream));
+        },
+      );
     } catch (e) {
       emit(MessagingError('Failed to load messages: ${e.toString()}'));
     }

@@ -1,0 +1,49 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:hexco_app/src/skills/domain/entities/skill_user_entity.dart';
+
+abstract class SkillsRemoteDataSource {
+  Future<List<SkillUserEntity>> searchUsersBySkill(String skill);
+}
+
+class SkillsRemoteDataSourceImpl implements SkillsRemoteDataSource {
+  final FirebaseFirestore firestore;
+
+  SkillsRemoteDataSourceImpl({required this.firestore});
+
+  @override
+  Future<List<SkillUserEntity>> searchUsersBySkill(String skill) async {
+    try {
+      if (skill.isEmpty) {
+        return [];
+      }
+
+      // Convert search term to lowercase for case-insensitive search
+      final searchTerm = skill.toLowerCase();
+
+      // Get all users and filter for case-insensitive matches
+      final querySnapshot = await firestore.collection('users').get();
+
+      // Filter results to include case-insensitive matches
+      final allDocs = querySnapshot.docs.where((doc) {
+        final data = doc.data();
+        final userSkill = (data['skill'] as String?)?.toLowerCase() ?? '';
+        return userSkill.contains(searchTerm);
+      }).toList();
+
+      // Convert to entities
+      final users = allDocs.map((doc) {
+        final data = doc.data();
+        return SkillUserEntity(
+          userId: data['uid'] as String? ?? '',
+          fullName: data['fullName'] as String? ?? 'Unknown',
+          skill: data['skill'] as String? ?? '',
+          email: data['email'] as String? ?? '',
+        );
+      }).toList();
+
+      return users;
+    } catch (e) {
+      throw Exception('Failed to search users: $e');
+    }
+  }
+}

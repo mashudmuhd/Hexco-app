@@ -7,7 +7,6 @@ import 'package:hexco_app/src/add_post/domain/entities/add_post_entity.dart';
 import '../../../../common/failure.dart';
 import '../models/post_model.dart';
 
-
 abstract class PostRemoteDataSource {
   Future<String> uploadMedia({
     required String filePath,
@@ -30,7 +29,9 @@ class PostRemoteDataSourceImpl implements PostRemoteDataSource {
     required FirebaseFirestore firestore,
     required FirebaseAuth auth,
     required Cloudinary cloudinary,
-  }) : _firestore = firestore, _auth = auth, _cloudinary = cloudinary;
+  })  : _firestore = firestore,
+        _auth = auth,
+        _cloudinary = cloudinary;
 
   @override
   Future<String> uploadMedia({
@@ -56,7 +57,8 @@ class PostRemoteDataSourceImpl implements PostRemoteDataSource {
   Future<void> createPost(PostModel post) async {
     try {
       // Get current user data
-      final userDoc = await _firestore.collection('users').doc(post.userId).get();
+      final userDoc =
+          await _firestore.collection('users').doc(post.userId).get();
       final userData = userDoc.data() as Map<String, dynamic>;
       final userName = userDoc.data()?['fullName'] ?? 'Unknown';
       // Create post with user name
@@ -69,15 +71,19 @@ class PostRemoteDataSourceImpl implements PostRemoteDataSource {
 
   @override
   Stream<List<PostEntity>> getApprovedPosts() {
+    final currentUserId = _auth.currentUser?.uid ?? '';
+
     return _firestore
         .collection('posts')
         .where('isApproved', isEqualTo: true)
         .orderBy('timestamp', descending: true)
         .snapshots()
         .map((snapshot) => snapshot.docs
-        .map((doc) => PostModel.fromFirestore(doc))
-        .map((model) => model.toEntity())
-        .toList())
+            .map((doc) => PostModel.fromFirestore(doc))
+            .map((model) => model.toEntity())
+            .where((post) =>
+                post.userId != currentUserId) // Filter out current user's posts
+            .toList())
         .handleError((error) {
       throw ServerFailure(error.toString());
     });

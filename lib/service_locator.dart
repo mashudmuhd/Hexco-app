@@ -23,14 +23,18 @@ import 'package:hexco_app/src/user_profile/data/repository/profile_repo_imp.dart
 import 'package:hexco_app/src/user_profile/data/sources/get_profile_data_source.dart';
 import 'package:hexco_app/src/user_profile/domain/repository/profile_repository.dart';
 import 'package:hexco_app/src/user_profile/domain/usecases/user_profile_usecase.dart';
+import 'package:hexco_app/src/skills/data/repository/skills_repository_impl.dart';
+import 'package:hexco_app/src/skills/data/sources/skills_remote_data_source.dart';
+import 'package:hexco_app/src/skills/domain/repository/skills_repository.dart';
+import 'package:hexco_app/src/skills/domain/usecases/search_users_by_skill_usecase.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:hexco_app/src/notifications/notification_service.dart';
 
 import 'core/auth_service.dart';
 
 final sl = GetIt.instance;
 
-Future<void>initializeDependencies()async{
-
+Future<void> initializeDependencies() async {
   // External dependencies
   final sharedPreferences = await SharedPreferences.getInstance();
   sl.registerSingleton<SharedPreferences>(sharedPreferences);
@@ -38,14 +42,14 @@ Future<void>initializeDependencies()async{
   sl.registerSingleton<AuthService>(AuthService(sl()));
 
   sl.registerSingleton<AuthFirebaseService>(AuthFirebaseServiceImp());
-  
+
   sl.registerSingleton<AuthRepository>(AuthRepositoryImpl());
   sl.registerLazySingleton<ProfileRepository>(() => ProfileRepositoryImpl());
-  sl.registerLazySingleton<GetProfileDataSource>(() => GetProfileDataSourceImp());
+  sl.registerLazySingleton<GetProfileDataSource>(
+      () => GetProfileDataSourceImp());
   sl.registerSingleton<SignUpUseCase>(SignUpUseCase());
   sl.registerSingleton<SignInUseCase>(SignInUseCase());
   sl.registerSingleton<UserProfileUseCase>(UserProfileUseCase());
-
 
   final cloudinary = Cloudinary.signedConfig(
     cloudName: 'dmyx1nj9r',
@@ -53,28 +57,37 @@ Future<void>initializeDependencies()async{
     apiSecret: 'vDvox88p6j1ZwrWh1Q0c4bvNP-U',
   );
 
-
   // Data Sources
   sl.registerLazySingleton<PostRemoteDataSource>(
-        () => PostRemoteDataSourceImpl(
+    () => PostRemoteDataSourceImpl(
       firestore: FirebaseFirestore.instance,
       auth: FirebaseAuth.instance,
       cloudinary: cloudinary,
     ),
   );
-sl.registerLazySingleton<MessagingRemoteDataSource>(
-  () => MessagingRemoteDataSourceImpl(
-    firestore: sl(),
-    auth: sl(),
-  ),
-);
+  sl.registerLazySingleton<MessagingRemoteDataSource>(
+    () => MessagingRemoteDataSourceImpl(
+      firestore: FirebaseFirestore.instance,
+      auth: FirebaseAuth.instance,
+    ),
+  );
+
+  sl.registerLazySingleton<SkillsRemoteDataSource>(
+    () => SkillsRemoteDataSourceImpl(
+      firestore: FirebaseFirestore.instance,
+    ),
+  );
   // Repositories
   sl.registerLazySingleton<PostRepository>(
-        () => PostRepositoryImpl(sl<PostRemoteDataSource>()),
+    () => PostRepositoryImpl(sl<PostRemoteDataSource>()),
   );
 
   sl.registerLazySingleton<MessagingRepository>(
-        () => MessagingRepositoryImpl(),
+    () => MessagingRepositoryImpl(),
+  );
+
+  sl.registerLazySingleton<SkillsRepository>(
+    () => SkillsRepositoryImpl(remoteDataSource: sl<SkillsRemoteDataSource>()),
   );
 
 // Use Cases
@@ -84,12 +97,9 @@ sl.registerLazySingleton<MessagingRemoteDataSource>(
   sl.registerLazySingleton(() => ToggleLikeUseCase(sl<PostRepository>()));
   sl.registerLazySingleton(() => SendMessageUseCase());
   sl.registerLazySingleton(() => GetMessagesUseCase());
-  
+  sl.registerLazySingleton<SearchUsersBySkillUseCase>(
+      () => SearchUsersBySkillUseCase());
 
-
-
-
-
-
-
+  // Notification Service
+  sl.registerSingleton<NotificationService>(NotificationService());
 }
