@@ -8,4 +8,5 @@ abstract class MessagingRepository {
     required String otherUserId,
   });
   ResultStream<List<ConversationEntity>> getConversations();
+  Future<void> markConversationAsRead(String conversationId, String userId);
 }

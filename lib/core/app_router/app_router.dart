@@ -7,8 +7,8 @@ import 'package:hexco_app/src/auth/presentation/pages/sign_in/signin.dart';
 import 'package:hexco_app/src/auth/presentation/pages/sign_up/sign_up.dart';
 import 'package:hexco_app/src/auth/presentation/pages/splash/splash.dart';
 import 'package:hexco_app/src/chat/presentation/pages/message/chat_page.dart';
-import 'package:hexco_app/src/user_profile/presentation/widgets/user_profile.dart';
-
+import 'package:hexco_app/src/user_profile/presentation/pages/user_profile_page.dart';
+import '../../src/skills/domain/entities/skill_user_entity.dart';
 import '../../service_locator.dart';
 import '../auth_service.dart';
 
@@ -53,16 +53,24 @@ class AppRouter {
               path: '/user-profile/:userId',
               name: 'userProfile',
               builder: (context, state) {
+                final user = state.extra as SkillUserEntity?;
                 final userId = state.pathParameters['userId']!;
-                print("From route $userId");
-                return UserProfile(userId: userId);
+                // Fallback if user is not passed (should handle fetching in page if strictly required)
+                final effectiveUser = user ??
+                    SkillUserEntity(
+                      userId: userId,
+                      fullName: 'User',
+                      skill: '',
+                      email: '',
+                      // Add defaults or logic to fetch if needed
+                    );
+                return UserProfilePage(user: effectiveUser);
               },
             ),
-
             GoRoute(
               path: '/chat-screen',
               name: 'chat',
-              builder: (context, state) =>  ChatScreen(),
+              builder: (context, state) => ChatScreen(),
             ),
           ],
           redirect: (BuildContext context, GoRouterState state) {

@@ -6,34 +6,30 @@ import 'package:hexco_app/service_locator.dart';
 import 'package:hexco_app/src/chat/domain/entities/message_entity.dart';
 import 'package:hexco_app/src/chat/domain/repository/messaging_repository.dart';
 
-class GetMessagesUseCase implements UseCase<Either<Failure, ResultStream<List<MessageEntity>>>, GetMessagesParams> {
+class GetMessagesUseCase
+    implements
+        UseCase<Either<Failure, Stream<List<MessageEntity>>>,
+            GetMessagesParams> {
   @override
-  Future<Either<Failure, ResultStream<List<MessageEntity>>>> call({GetMessagesParams? params}) async {
+  ResultStream<List<MessageEntity>> call({GetMessagesParams? params}) async {
     if (params == null) {
       return const Left(InvalidParamsFailure('Parameters cannot be null'));
     }
-    
+
     if (params.otherUserId.isEmpty) {
       return const Left(InvalidParamsFailure('User IDs cannot be empty'));
     }
 
-    try {
-      final stream = sl<MessagingRepository>().getMessages(
-        otherUserId: params.otherUserId,
-      );
-      return Right(stream);
-    } catch (e) {
-      return Left(ServerFailure('Failed to get messages: ${e.toString()}'));
-    }
+    return sl<MessagingRepository>().getMessages(
+      otherUserId: params.otherUserId,
+    );
   }
 }
 
 class GetMessagesParams {
   final String otherUserId;
-  
 
   const GetMessagesParams({
     required this.otherUserId,
-  
   });
 }

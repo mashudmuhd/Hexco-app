@@ -8,7 +8,9 @@ abstract class MessagingState extends Equatable {
 }
 
 class MessagingInitial extends MessagingState {}
+
 class MessagingLoading extends MessagingState {}
+
 class MessagesLoaded extends MessagingState {
   final List<MessageEntity> messages;
 
@@ -35,4 +37,12 @@ class MessagingError extends MessagingState {
 
   @override
   List<Object> get props => [message];
+}
+
+class ConversationsLoadedStream extends MessagingState {
+  final Stream<List<ConversationEntity>> conversationsStream;
+  const ConversationsLoadedStream(this.conversationsStream);
+
+  @override
+  List<Object> get props => [conversationsStream];
 }

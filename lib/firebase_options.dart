@@ -65,5 +65,4 @@ class DefaultFirebaseOptions {
     storageBucket: 'hexco-a8518.firebasestorage.app',
     iosBundleId: 'com.example.hexcoApp',
   );
-
 }

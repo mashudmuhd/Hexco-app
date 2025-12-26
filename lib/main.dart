@@ -15,6 +15,7 @@ import 'package:hexco_app/src/add_post/domain/use_case/upload_post_usecase.dart'
 import 'package:hexco_app/src/add_post/presentation/post_bloc.dart';
 import 'package:hexco_app/src/chat/domain/usecases/get_message_usecase.dart';
 import 'package:hexco_app/src/chat/domain/usecases/messaging_usecase.dart';
+import 'package:hexco_app/src/chat/domain/usecases/get_conversation_usecase.dart';
 import 'package:hexco_app/src/chat/presentation/bloc/messaging_bloc_bloc.dart';
 import 'package:hexco_app/src/skills/domain/usecases/search_users_by_skill_usecase.dart';
 import 'package:hexco_app/src/skills/presentation/bloc/search_bloc.dart';
@@ -67,8 +68,10 @@ class MyApp extends StatelessWidget {
           ),
           BlocProvider<MessagingBloc>(
               create: (context) => MessagingBloc(
-                  getMessages: sl<GetMessagesUseCase>(),
-                  sendMessage: sl<SendMessageUseCase>())),
+                    getMessages: sl<GetMessagesUseCase>(),
+                    sendMessage: sl<SendMessageUseCase>(),
+                    getConversations: sl<GetConversationsUseCase>(),
+                  )),
           BlocProvider<SearchBloc>(
             create: (context) => SearchBloc(
               searchUsersBySkill: sl<SearchUsersBySkillUseCase>(),

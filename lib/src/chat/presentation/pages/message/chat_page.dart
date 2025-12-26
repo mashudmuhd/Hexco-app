@@ -104,6 +104,7 @@ class _ChatScreenState extends State<ChatScreen> {
                             ),
                           ),
                           child: ListView.builder(
+                            reverse: true,
                             controller: _scrollController,
                             padding: const EdgeInsets.symmetric(vertical: 8),
                             itemCount: messages.length,
@@ -185,21 +186,7 @@ class _ChatScreenState extends State<ChatScreen> {
           );
       _messageController.clear();
       _canSend.value = false;
-
-      _scrollToBottom();
     }
-  }
-
-  void _scrollToBottom() {
-    Future.delayed(const Duration(milliseconds: 300), () {
-      if (_scrollController.hasClients) {
-        _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOut,
-        );
-      }
-    });
   }
 
   @override

@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:hexco_app/src/skills/domain/entities/skill_user_entity.dart';
 
 abstract class SkillsRemoteDataSource {
@@ -24,8 +25,12 @@ class SkillsRemoteDataSourceImpl implements SkillsRemoteDataSource {
       final querySnapshot = await firestore.collection('users').get();
 
       // Filter results to include case-insensitive matches
+      final currentUser = FirebaseAuth.instance.currentUser;
       final allDocs = querySnapshot.docs.where((doc) {
         final data = doc.data();
+        if (currentUser != null && data['uid'] == currentUser.uid) {
+          return false;
+        }
         final userSkill = (data['skill'] as String?)?.toLowerCase() ?? '';
         return userSkill.contains(searchTerm);
       }).toList();

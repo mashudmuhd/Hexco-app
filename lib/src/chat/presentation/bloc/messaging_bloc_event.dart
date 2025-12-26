@@ -29,3 +29,4 @@ class LoadMessagesEvent extends MessagingEvent {
   List<Object> get props => [otherUserId];
 }
 
+class LoadConversationsEvent extends MessagingEvent {}

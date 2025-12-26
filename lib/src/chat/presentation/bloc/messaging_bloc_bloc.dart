@@ -5,6 +5,7 @@ import 'package:equatable/equatable.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:hexco_app/common/failure.dart';
 import 'package:hexco_app/src/chat/domain/entities/message_entity.dart';
+import 'package:hexco_app/src/chat/domain/entities/conversation_entity.dart';
 import 'package:hexco_app/src/chat/domain/usecases/get_conversation_usecase.dart';
 import 'package:hexco_app/src/chat/domain/usecases/get_message_usecase.dart';
 import 'package:hexco_app/src/chat/domain/usecases/messaging_usecase.dart';
@@ -15,16 +16,38 @@ part 'messaging_bloc_state.dart';
 class MessagingBloc extends Bloc<MessagingEvent, MessagingState> {
   final SendMessageUseCase sendMessage;
   final GetMessagesUseCase getMessages;
-  // final GetConversationsUseCase getConversations;
+  final GetConversationsUseCase getConversations;
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  MessagingBloc({
-    required this.sendMessage,
-    required this.getMessages,
-    // required this.getConversations
-  }) : super(MessagingInitial()) {
+  MessagingBloc(
+      {required this.sendMessage,
+      required this.getMessages,
+      required this.getConversations})
+      : super(MessagingInitial()) {
     on<SendMessageEvent>(_onSendMessage);
     on<LoadMessagesEvent>(_onLoadMessages);
+    on<LoadConversationsEvent>(_onLoadConversations);
+  }
+
+  String _getConversationId(String userId1, String userId2) {
+    final ids = [userId1, userId2]..sort();
+    return ids.join('_');
+  }
+
+  Future<void> _onLoadConversations(
+    LoadConversationsEvent event,
+    Emitter<MessagingState> emit,
+  ) async {
+    emit(MessagingLoading());
+    try {
+      final result = await getConversations.call(params: const NoParams());
+      result.fold(
+        (failure) => emit(MessagingError(failure.message)),
+        (stream) => emit(ConversationsLoadedStream(stream)),
+      );
+    } catch (e) {
+      emit(MessagingError('Failed to load conversations: $e'));
+    }
   }
 
   Future<void> _onSendMessage(
@@ -68,11 +91,24 @@ class MessagingBloc extends Bloc<MessagingEvent, MessagingState> {
     emit(MessagingLoading());
 
     try {
+      print(
+          'DEBUG: _onLoadMessages called for otherUser: ${event.otherUserId}');
+
       final currentUserId = FirebaseAuth.instance.currentUser?.uid;
       if (currentUserId == null) {
+        print('DEBUG: User not authenticated');
         emit(const MessagingError('User not authenticated'));
         return;
       }
+
+      // Mark as read
+      final conversationId =
+          _getConversationId(currentUserId, event.otherUserId);
+      print('DEBUG: Generated conversationId: $conversationId');
+
+      _firestore.collection('conversations').doc(conversationId).update({
+        'unreadCount_$currentUserId': 0,
+      }).catchError((e) => print('Error marking as read: $e'));
 
       final result = await getMessages.call(
           params: GetMessagesParams(

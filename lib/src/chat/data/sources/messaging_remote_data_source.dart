@@ -8,10 +8,12 @@ import '../../../../common/failure.dart';
 
 abstract class MessagingRemoteDataSource {
   ResultVoid sendMessage(MessageModel message);
-  ResultStream<List<MessageModel>> getMessages({
+  Stream<List<MessageModel>> getMessages({
     required String otherUserId,
   });
   Stream<List<Map<String, dynamic>>> getConversations();
+  Future<Map<String, dynamic>?> getUserData(String userId);
+  Future<void> markConversationAsRead(String conversationId, String userId);
 }
 
 class MessagingRemoteDataSourceImpl implements MessagingRemoteDataSource {
@@ -37,7 +39,7 @@ class MessagingRemoteDataSourceImpl implements MessagingRemoteDataSource {
           .collection('conversations')
           .doc(conversationId)
           .collection('messages')
-          .orderBy('timestamp', descending: false)
+          .orderBy('timestamp', descending: true)
           .snapshots()
           .map((snapshot) => snapshot.docs
               .map((doc) => MessageModel.fromFirestore(doc.data(), doc.id))
@@ -64,8 +66,9 @@ class MessagingRemoteDataSourceImpl implements MessagingRemoteDataSource {
       await conversationDoc.set({
         'participants': [message.senderId, message.receiverId],
         'lastMessage': message.content,
-        'lastTimestamp': message.timestamp,
+        'lastTimestamp': FieldValue.serverTimestamp(),
         'lastUpdated': FieldValue.serverTimestamp(),
+        'unreadCount_${message.receiverId}': FieldValue.increment(1),
       }, SetOptions(merge: true));
 
       return const Right(null);
@@ -89,5 +92,28 @@ class MessagingRemoteDataSourceImpl implements MessagingRemoteDataSource {
                 'id': doc.id,
               };
             }).toList());
+  }
+
+  @override
+  Future<Map<String, dynamic>?> getUserData(String userId) async {
+    try {
+      final doc = await _firestore.collection('users').doc(userId).get();
+      return doc.data();
+    } catch (e) {
+      print('Error fetching user data: $e');
+      return null;
+    }
+  }
+
+  @override
+  Future<void> markConversationAsRead(
+      String conversationId, String userId) async {
+    try {
+      await _firestore.collection('conversations').doc(conversationId).update({
+        'unreadCount_$userId': 0,
+      });
+    } catch (e) {
+      print('Error marking as read: $e');
+    }
   }
 }

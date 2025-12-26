@@ -19,6 +19,7 @@ import 'package:hexco_app/src/chat/data/sources/messaging_remote_data_source.dar
 import 'package:hexco_app/src/chat/domain/repository/messaging_repository.dart';
 import 'package:hexco_app/src/chat/domain/usecases/get_message_usecase.dart';
 import 'package:hexco_app/src/chat/domain/usecases/messaging_usecase.dart';
+import 'package:hexco_app/src/chat/domain/usecases/get_conversation_usecase.dart';
 import 'package:hexco_app/src/user_profile/data/repository/profile_repo_imp.dart';
 import 'package:hexco_app/src/user_profile/data/sources/get_profile_data_source.dart';
 import 'package:hexco_app/src/user_profile/domain/repository/profile_repository.dart';
@@ -97,8 +98,10 @@ Future<void> initializeDependencies() async {
   sl.registerLazySingleton(() => ToggleLikeUseCase(sl<PostRepository>()));
   sl.registerLazySingleton(() => SendMessageUseCase());
   sl.registerLazySingleton(() => GetMessagesUseCase());
-  sl.registerLazySingleton<SearchUsersBySkillUseCase>(
-      () => SearchUsersBySkillUseCase());
+  sl.registerLazySingleton(() => SearchUsersBySkillUseCase());
+
+  sl.registerLazySingleton(
+      () => GetConversationsUseCase(sl<MessagingRepository>()));
 
   // Notification Service
   sl.registerSingleton<NotificationService>(NotificationService());
