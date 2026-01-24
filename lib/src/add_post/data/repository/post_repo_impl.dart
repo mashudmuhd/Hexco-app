@@ -64,4 +64,38 @@ class PostRepositoryImpl implements PostRepository {
           ),
         );
   }
+
+  @override
+  Stream<Either<Failure, List<PostEntity>>> getUserPosts(String userId) {
+    return remoteDataSource.getUserPosts(userId).transform(
+          StreamTransformer<List<PostEntity>,
+              Either<Failure, List<PostEntity>>>.fromHandlers(
+            handleData: (posts, sink) => sink.add(Right(posts)),
+            handleError: (error, stackTrace, sink) {
+              sink.add(Left(
+                  error is Failure ? error : ServerFailure(error.toString())));
+            },
+          ),
+        );
+  }
+
+  @override
+  Future<Either<Failure, void>> deletePost(String postId) async {
+    try {
+      await remoteDataSource.deletePost(postId);
+      return const Right(null);
+    } on Failure catch (e) {
+      return Left(e);
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> updatePost(String postId, String text) async {
+    try {
+      await remoteDataSource.updatePost(postId, text);
+      return const Right(null);
+    } on Failure catch (e) {
+      return Left(e);
+    }
+  }
 }

@@ -4,8 +4,8 @@ import '../../../../common/failure.dart';
 import '../../../../core/use_cases/use_case.dart';
 import '../repository/post_repository.dart';
 
-
-class UploadMediaUseCase implements UseCase<Either<Failure, String>, UploadMediaParams> {
+class UploadMediaUseCase
+    implements UseCase<Either<Failure, String>, UploadMediaParams> {
   final PostRepository repository;
   UploadMediaUseCase(this.repository);
 

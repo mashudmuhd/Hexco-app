@@ -3,6 +3,7 @@ import 'package:dartz/dartz.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:hexco_app/core/configs/type_def.dart';
 import 'package:hexco_app/src/chat/data/model/message_model.dart';
+import 'package:hexco_app/src/notifications/fcm_service.dart';
 
 import '../../../../common/failure.dart';
 
@@ -71,9 +72,46 @@ class MessagingRemoteDataSourceImpl implements MessagingRemoteDataSource {
         'unreadCount_${message.receiverId}': FieldValue.increment(1),
       }, SetOptions(merge: true));
 
+      // Send notification to receiver
+      await _sendMessageNotification(message);
+
       return const Right(null);
     } catch (e) {
       return Left(ServerFailure('Failed to send message: ${e.toString()}'));
+    }
+  }
+
+  // Send push notification to receiver
+  Future<void> _sendMessageNotification(MessageModel message) async {
+    try {
+      // Get sender's name
+      final senderDoc =
+          await _firestore.collection('users').doc(message.senderId).get();
+      final senderName = senderDoc.data()?['fullName'] ?? 'Someone';
+
+      // Get receiver's FCM token
+      final receiverDoc =
+          await _firestore.collection('users').doc(message.receiverId).get();
+      final fcmToken = receiverDoc.data()?['fcmToken'];
+
+      if (fcmToken != null) {
+        final fcmService = FcmService();
+        await fcmService.sendNotification(
+          token: fcmToken,
+          title: senderName,
+          body: message.content,
+          data: {
+            'type': 'message',
+            'senderId': message.senderId,
+            'conversationId':
+                _getConversationId(message.senderId, message.receiverId),
+            'click_action': 'FLUTTER_NOTIFICATION_CLICK',
+          },
+        );
+      }
+    } catch (e) {
+      print('Error sending notification: $e');
+      // Don't throw error - notification failure shouldn't block message sending
     }
   }
 

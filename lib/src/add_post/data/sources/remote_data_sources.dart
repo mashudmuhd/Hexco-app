@@ -1,6 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloudinary/cloudinary.dart';
-import 'package:dartz/dartz.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:hexco_app/src/add_post/domain/entities/add_post_entity.dart';
 
@@ -17,7 +16,11 @@ abstract class PostRemoteDataSource {
   Future<void> createPost(PostModel post);
 
   Stream<List<PostEntity>> getApprovedPosts();
+  Stream<List<PostEntity>> getUserPosts(String userId);
+
   Future<void> toggleLike(String postId, String userId);
+  Future<void> deletePost(String postId);
+  Future<void> updatePost(String postId, String text);
 }
 
 class PostRemoteDataSourceImpl implements PostRemoteDataSource {
@@ -47,9 +50,16 @@ class PostRemoteDataSourceImpl implements PostRemoteDataSource {
             : CloudinaryResourceType.image,
         folder: 'posts/$userId',
       );
+
+      if (response.secureUrl == null) {
+        throw const ServerFailure(
+            'Upload failed: Cloudinary returned a null URL. Check your connection.');
+      }
+
       return response.secureUrl!;
     } catch (e) {
-      throw ServerFailure('Upload failed: $e');
+      if (e is ServerFailure) rethrow;
+      throw ServerFailure('Upload failed: ${e.toString()}');
     }
   }
 
@@ -90,6 +100,17 @@ class PostRemoteDataSourceImpl implements PostRemoteDataSource {
   }
 
   @override
+  Stream<List<PostEntity>> getUserPosts(String userId) {
+    return _firestore
+        .collection('posts')
+        .where('userId', isEqualTo: userId)
+        .orderBy('timestamp', descending: true)
+        .snapshots()
+        .map((snapshot) =>
+            snapshot.docs.map((doc) => PostModel.fromFirestore(doc)).toList());
+  }
+
+  @override
   Future<void> toggleLike(String postId, String userId) async {
     try {
       final postRef = _firestore.collection('posts').doc(postId);
@@ -107,6 +128,24 @@ class PostRemoteDataSourceImpl implements PostRemoteDataSource {
       }
     } catch (e) {
       throw ServerFailure('Failed to toggle like: $e');
+    }
+  }
+
+  @override
+  Future<void> deletePost(String postId) async {
+    try {
+      await _firestore.collection('posts').doc(postId).delete();
+    } catch (e) {
+      throw ServerFailure('Failed to delete post: $e');
+    }
+  }
+
+  @override
+  Future<void> updatePost(String postId, String text) async {
+    try {
+      await _firestore.collection('posts').doc(postId).update({'text': text});
+    } catch (e) {
+      throw ServerFailure('Failed to update post: $e');
     }
   }
 }

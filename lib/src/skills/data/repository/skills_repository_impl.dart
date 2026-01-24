@@ -1,6 +1,7 @@
 import 'package:dartz/dartz.dart';
 import 'package:hexco_app/src/skills/data/sources/skills_remote_data_source.dart';
 import 'package:hexco_app/src/skills/domain/entities/skill_user_entity.dart';
+import 'package:hexco_app/src/skills/domain/entities/winner_entity.dart';
 import 'package:hexco_app/src/skills/domain/repository/skills_repository.dart';
 
 class SkillsRepositoryImpl implements SkillsRepository {
@@ -16,6 +17,16 @@ class SkillsRepositoryImpl implements SkillsRepository {
       return Right(users);
     } catch (e) {
       return Left('Failed to search users: ${e.toString()}');
+    }
+  }
+
+  @override
+  Future<Either<String, List<WinnerEntity>>> getWinners() async {
+    try {
+      final winners = await remoteDataSource.getWinners();
+      return Right(winners);
+    } catch (e) {
+      return Left('Failed to fetch winners: ${e.toString()}');
     }
   }
 }

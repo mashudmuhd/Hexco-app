@@ -7,13 +7,17 @@ sealed class SignInState extends Equatable {
   List<Object?> get props => [];
 }
 
-final class SignInInitial extends SignInState {} 
+final class SignInInitial extends SignInState {}
+
 class SignInLoading extends SignInState {}
+
 class SignInFailure extends SignInState {
   final String error;
   const SignInFailure(this.error);
   @override
-  List<Object?> get props => [error]; 
+  List<Object?> get props => [error];
 }
 
 class SignInSuccess extends SignInState {}
+
+class PasswordResetSuccess extends SignInState {}

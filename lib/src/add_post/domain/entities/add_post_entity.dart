@@ -57,4 +57,38 @@ class PostEntity {
       comments: comments ?? this.comments,
     );
   }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'id': id,
+      'userId': userId,
+      'userName': userName,
+      'userAvatar': userAvatar,
+      'text': text,
+      'mediaUrl': mediaUrl,
+      'mediaType': mediaType,
+      'thumbnailUrl': thumbnailUrl,
+      'timestamp': timestamp.toIso8601String(),
+      'isApproved': isApproved,
+      'likes': likes,
+      'comments': comments,
+    };
+  }
+
+  factory PostEntity.fromMap(Map<String, dynamic> map) {
+    return PostEntity(
+      id: map['id'] ?? '',
+      userId: map['userId'] ?? '',
+      userName: map['userName'] ?? '',
+      userAvatar: map['userAvatar'],
+      text: map['text'],
+      mediaUrl: map['mediaUrl'],
+      mediaType: map['mediaType'] ?? 'image',
+      thumbnailUrl: map['thumbnailUrl'],
+      timestamp: DateTime.parse(map['timestamp']),
+      isApproved: map['isApproved'] ?? false,
+      likes: List<String>.from(map['likes'] ?? []),
+      comments: map['comments'] ?? 0,
+    );
+  }
 }

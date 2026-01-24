@@ -56,3 +56,10 @@ android/app/google-services.json
 **/ios/Pods/
 **/macos/Pods/
 **/ios/flutter_export_environment.sh
+
+# Secrets
+assets/service_account.json
+
+admin_panel/
+
+NOTIFICATIONS_SETUP.md

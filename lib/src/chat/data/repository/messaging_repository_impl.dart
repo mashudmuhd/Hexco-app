@@ -34,61 +34,68 @@ class MessagingRepositoryImpl extends MessagingRepository {
         .getConversations()
         .asyncMap((dataList) async {
       final currentUser = FirebaseAuth.instance.currentUser;
-      if (currentUser == null) return [];
+      if (currentUser == null) return <ConversationEntity>[];
+      if (dataList.isEmpty) return <ConversationEntity>[];
 
-      List<ConversationEntity> conversations = [];
-      for (var data in dataList) {
+      // Fetch all conversations' user data in parallel with a shorter timeout
+      final conversationFutures = dataList.map((data) async {
         try {
           final participants = List<String>.from(data['participants'] ?? []);
-          print('DEBUG: Processing conversation ${data['id']}');
-          print('DEBUG: Participants: $participants');
-          print('DEBUG: Current User: ${currentUser.uid}');
 
           var otherUserId = participants.firstWhere(
             (id) => id != currentUser.uid,
             orElse: () => '',
           );
 
-          // Handle self-chat (if all participants are the current user)
           if (otherUserId.isEmpty && participants.isNotEmpty) {
-            // specific logic: User requested to PREVENT showing same user.
-            // So we skip adding this conversation.
-            continue;
+            return null;
           }
-          print('DEBUG: Resolved otherUserId: $otherUserId');
 
           String? otherUserName;
           String? otherUserProfilePic;
 
           if (otherUserId.isNotEmpty) {
-            final userData =
-                await sl<MessagingRemoteDataSource>().getUserData(otherUserId);
-            print('DEBUG: UserData for $otherUserId: $userData');
-
-            if (userData != null) {
-              otherUserName = userData['fullName'];
-              otherUserProfilePic = userData['profilePicture'];
+            try {
+              final userData = await sl<MessagingRemoteDataSource>()
+                  .getUserData(otherUserId)
+                  .timeout(const Duration(seconds: 2));
+              if (userData != null) {
+                otherUserName = userData['fullName'];
+                otherUserProfilePic = userData['profileImage'] ??
+                    userData['profilePicture'] ??
+                    userData['imageUrl'] ??
+                    '';
+              }
+            } catch (e) {
+              print(
+                  'DEBUG: Timeout or error fetching user data for $otherUserId: $e');
             }
           }
 
           Timestamp? ts = data['lastTimestamp'] as Timestamp?;
           DateTime date = ts != null ? ts.toDate() : DateTime.now();
 
-          conversations.add(ConversationEntity(
+          return ConversationEntity(
             id: data['id'],
             participants: participants,
             lastMessage: data['lastMessage'] ?? '',
             lastTimestamp: date,
             lastMessageSender: '',
             unreadCount: data['unreadCount_${currentUser.uid}'] ?? 0,
-            otherUserName: otherUserName ?? 'Unknown User',
+            otherUserName: otherUserName ?? 'User',
             otherUserProfilePic: otherUserProfilePic ?? '',
-          ));
+          );
         } catch (e) {
           print('Error mapping conversation: $e');
+          return null;
         }
-      }
-      return conversations;
+      });
+
+      final results = await Future.wait(conversationFutures);
+      return results.whereType<ConversationEntity>().toList();
+    }).handleError((error) {
+      print('DEBUG: Stream error in getConversations: $error');
+      return <ConversationEntity>[];
     }));
   }
 

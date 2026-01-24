@@ -30,3 +30,5 @@ class LoadMessagesEvent extends MessagingEvent {
 }
 
 class LoadConversationsEvent extends MessagingEvent {}
+
+class ResetMessagingEvent extends MessagingEvent {}

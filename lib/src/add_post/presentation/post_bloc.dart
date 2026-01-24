@@ -13,33 +13,62 @@ import '../domain/use_case/create_post_usecase.dart';
 import '../domain/use_case/get_approved_post_usecase.dart';
 import '../domain/use_case/toggle_like_usecase.dart';
 import '../domain/use_case/upload_post_usecase.dart';
+import '../domain/use_case/delete_post_usecase.dart';
+import '../domain/use_case/update_post_usecase.dart';
+import 'package:hydrated_bloc/hydrated_bloc.dart';
 
 part 'post_event.dart';
 part 'post_state.dart';
 
-class PostBloc extends Bloc<PostEvent, PostState> {
+class PostBloc extends HydratedBloc<PostEvent, PostState> {
   final GetApprovedPostsUseCase getPosts;
   final UploadMediaUseCase uploadMedia;
   final CreatePostUseCase createPost;
   final ToggleLikeUseCase toggleLike;
+  final DeletePostUseCase deletePost;
+  final UpdatePostUseCase updatePost;
   final FirebaseAuth _auth = FirebaseAuth.instance;
+
   PostBloc({
     required this.getPosts,
     required this.uploadMedia,
     required this.createPost,
     required this.toggleLike,
-}) : super(PostInitial()) {
+    required this.deletePost,
+    required this.updatePost,
+  }) : super(const PostInitial()) {
     on<LoadPostsEvent>(_onLoadPosts);
     on<CreatePostEvent>(_onCreatePost);
     on<ToggleLikeEvent>(_onToggleLike);
+    on<DeletePostEvent>(_onDeletePost);
+    on<UpdatePostEvent>(_onUpdatePost);
+    on<ResetPostEvent>((event, emit) => emit(const PostInitial()));
   }
 
+  @override
+  PostState? fromJson(Map<String, dynamic> json) {
+    try {
+      final posts = (json['posts'] as List)
+          .map((e) => PostEntity.fromMap(e as Map<String, dynamic>))
+          .toList();
+      return PostState(posts: posts);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Map<String, dynamic>? toJson(PostState state) {
+    return {'posts': state.posts.map((e) => e.toMap()).toList()};
+  }
 
   Future<void> _onLoadPosts(
-      LoadPostsEvent event,
-      Emitter<PostState> emit,
-      ) async {
-    emit(PostLoading());
+    LoadPostsEvent event,
+    Emitter<PostState> emit,
+  ) async {
+    if (state.posts.isEmpty) {
+      emit(state.copyWith(isLoading: true));
+    }
 
     try {
       final stream = await getPosts.call(params: const NoParams());
@@ -48,25 +77,36 @@ class PostBloc extends Bloc<PostEvent, PostState> {
         stream,
         onData: (either) {
           return either.fold(
-                (failure) => PostError(failure.message),
-                (posts) => PostLoaded(posts),
+            (failure) {
+              if (_auth.currentUser == null) return const PostInitial();
+              return state.copyWith(error: failure.message, isLoading: false);
+            },
+            (posts) => state.copyWith(
+              posts: posts,
+              isLoading: false,
+              error: null,
+            ),
           );
+        },
+        onError: (e, _) {
+          if (_auth.currentUser == null) return const PostInitial();
+          return state.copyWith(error: e.toString(), isLoading: false);
         },
       );
     } catch (e) {
-      emit(PostError(e.toString()));
+      if (_auth.currentUser != null) {
+        emit(state.copyWith(error: e.toString(), isLoading: false));
+      }
     }
   }
 
-
-
-
-
   Future<void> _onCreatePost(
-      CreatePostEvent event,
-      Emitter<PostState> emit,
-      ) async {
-    emit(PostLoading());
+    CreatePostEvent event,
+    Emitter<PostState> emit,
+  ) async {
+    // Reset postCreated flag and show loading
+    emit(state.copyWith(isLoading: true, postCreated: false));
+
     try {
       String? mediaUrl;
       String? thumbnailUrl;
@@ -81,10 +121,16 @@ class PostBloc extends Bloc<PostEvent, PostState> {
           ),
         );
 
+        bool uploadFailed = false;
         uploadResult.fold(
-              (failure) => emit(PostError(failure.message)),
-              (url) => mediaUrl = url,
+          (failure) {
+            emit(state.copyWith(error: failure.message, isLoading: false));
+            uploadFailed = true;
+          },
+          (url) => mediaUrl = url,
         );
+
+        if (uploadFailed) return;
 
         if (event.isVideo && mediaUrl != null) {
           thumbnailUrl = mediaUrl!.replaceAll('.mp4', '.jpg');
@@ -105,43 +151,44 @@ class PostBloc extends Bloc<PostEvent, PostState> {
         comments: 0,
       );
 
-      final result = await createPost.call(params:newPost);
+      final result = await createPost.call(params: newPost);
       result.fold(
-            (failure) => emit(PostError(failure.message)),
-            (_) => emit(PostCreated()),
+        (failure) =>
+            emit(state.copyWith(error: failure.message, isLoading: false)),
+        (_) {
+          emit(state.copyWith(isLoading: false, postCreated: true));
+          // Reset postCreated immediately so it doesn't trigger again
+          emit(state.copyWith(postCreated: false));
+        },
       );
     } catch (e) {
-      emit(PostError('Failed to create post: $e'));
+      emit(
+          state.copyWith(error: 'Failed to create post: $e', isLoading: false));
     }
   }
 
-
   Future<void> _onToggleLike(
-      ToggleLikeEvent event,
-      Emitter<PostState> emit,
-      ) async {
+    ToggleLikeEvent event,
+    Emitter<PostState> emit,
+  ) async {
     final userId = _auth.currentUser!.uid;
 
-    // Save current posts if we're in PostLoaded state
-    List<PostEntity>? currentPosts;
-    if (state is PostLoaded) {
-      currentPosts = (state as PostLoaded).posts;
+    if (state.posts.isEmpty) return;
 
-      // Optimistic update - modify the local post list
-      final updatedPosts = currentPosts.map((post) {
-        if (post.id == event.postId) {
-          final isLiked = post.likes.contains(userId);
-          return post.copyWith(
-            likes: isLiked
-                ? post.likes.where((id) => id != userId).toList()
-                : [...post.likes, userId],
-          );
-        }
-        return post;
-      }).toList();
+    // Optimistic update
+    final updatedPosts = state.posts.map((post) {
+      if (post.id == event.postId) {
+        final isLiked = post.likes.contains(userId);
+        return post.copyWith(
+          likes: isLiked
+              ? post.likes.where((id) => id != userId).toList()
+              : [...post.likes, userId],
+        );
+      }
+      return post;
+    }).toList();
 
-      emit(PostLoaded(updatedPosts));
-    }
+    emit(state.copyWith(posts: updatedPosts));
 
     // Make the API call
     final result = await toggleLike.call(
@@ -149,19 +196,51 @@ class PostBloc extends Bloc<PostEvent, PostState> {
     );
 
     result.fold(
-          (failure) {
-        // Revert to original state if error occurs
-        if (currentPosts != null) {
-          emit(PostLoaded(currentPosts!));
-        }
-        emit(PostError(failure.message));
+      (failure) {
+        // Revert to original state if error occurs (we'd need originalPosts here)
+        // For now, reload from stream might be better
+        emit(state.copyWith(error: failure.message));
       },
-          (_) {
+      (_) {
         // On success, keep the optimistic update
-        // Optionally, you could refresh the posts here:
-        // add(LoadPostsEvent());
       },
     );
   }
 
+  Future<void> _onDeletePost(
+    DeletePostEvent event,
+    Emitter<PostState> emit,
+  ) async {
+    // Optimistically remove from list
+    final currentPosts = state.posts;
+    final updatedPosts =
+        currentPosts.where((p) => p.id != event.postId).toList();
+    emit(state.copyWith(posts: updatedPosts));
+
+    final result = await deletePost.call(params: event.postId);
+
+    result.fold(
+      (failure) {
+        // Revert on failure
+        emit(state.copyWith(posts: currentPosts, error: failure.message));
+      },
+      (_) {},
+    );
+  }
+
+  Future<void> _onUpdatePost(
+    UpdatePostEvent event,
+    Emitter<PostState> emit,
+  ) async {
+    final result = await updatePost.call(
+        params: UpdatePostParams(postId: event.postId, text: event.text));
+
+    result.fold(
+      (failure) => emit(state.copyWith(error: failure.message)),
+      (_) {
+        // Reload posts to get updated content
+        add(LoadPostsEvent());
+      },
+    );
+  }
 }

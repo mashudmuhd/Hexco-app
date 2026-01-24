@@ -3,14 +3,19 @@ class CreateUserRequest {
   String skill;
   String email;
   String password;
-  CreateUserRequest({required this.fullName,required this.skill,required this.email,required this.password});
+  String? profileImage;
+
+  CreateUserRequest({
+    required this.fullName,
+    required this.skill,
+    required this.email,
+    required this.password,
+    this.profileImage,
+  });
 }
 
-
-class SiginInRequest{
-String email;
+class SiginInRequest {
+  String email;
   String password;
-  SiginInRequest({required this.email,required this.password});
+  SiginInRequest({required this.email, required this.password});
 }
-  
-

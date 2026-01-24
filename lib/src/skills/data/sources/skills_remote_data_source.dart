@@ -1,9 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:hexco_app/src/skills/data/models/winner_model.dart';
 import 'package:hexco_app/src/skills/domain/entities/skill_user_entity.dart';
+import 'package:hexco_app/src/skills/domain/entities/winner_entity.dart';
 
 abstract class SkillsRemoteDataSource {
   Future<List<SkillUserEntity>> searchUsersBySkill(String skill);
+  Future<List<WinnerEntity>> getWinners();
 }
 
 class SkillsRemoteDataSourceImpl implements SkillsRemoteDataSource {
@@ -43,12 +46,27 @@ class SkillsRemoteDataSourceImpl implements SkillsRemoteDataSource {
           fullName: data['fullName'] as String? ?? 'Unknown',
           skill: data['skill'] as String? ?? '',
           email: data['email'] as String? ?? '',
+          profileImage: data['profileImage'] as String?,
         );
       }).toList();
 
       return users;
     } catch (e) {
       throw Exception('Failed to search users: $e');
+    }
+  }
+
+  @override
+  Future<List<WinnerEntity>> getWinners() async {
+    try {
+      final querySnapshot =
+          await firestore.collection('winners').orderBy('rank').limit(3).get();
+
+      return querySnapshot.docs
+          .map((doc) => WinnerModel.fromFirestore(doc.data(), doc.id))
+          .toList();
+    } catch (e) {
+      throw Exception('Failed to fetch winners: $e');
     }
   }
 }

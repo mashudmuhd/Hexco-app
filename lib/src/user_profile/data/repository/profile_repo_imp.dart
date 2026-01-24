@@ -5,17 +5,15 @@ import 'package:hexco_app/src/user_profile/domain/repository/profile_repository.
 
 import '../../../../service_locator.dart';
 
-class ProfileRepositoryImpl extends ProfileRepository{
+class ProfileRepositoryImpl extends ProfileRepository {
   @override
-  ResultFuture<ProfileModel> getProfile(String userId)async {
+  ResultFuture<ProfileModel> getProfile(String userId) async {
     var result = await sl<GetProfileDataSource>().getUser(userId);
     return result;
   }
 
   @override
-  ResultVoid updateProfile(ProfileModel profile) {
-    // TODO: implement updateProfile
-    throw UnimplementedError();
+  ResultVoid updateProfile(ProfileModel profile) async {
+    return await sl<GetProfileDataSource>().updateProfile(profile);
   }
-  
 }

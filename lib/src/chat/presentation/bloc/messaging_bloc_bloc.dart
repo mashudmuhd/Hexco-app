@@ -1,32 +1,51 @@
-import 'package:bloc/bloc.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:dartz/dartz.dart';
 import 'package:equatable/equatable.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:hexco_app/common/failure.dart';
 import 'package:hexco_app/src/chat/domain/entities/message_entity.dart';
 import 'package:hexco_app/src/chat/domain/entities/conversation_entity.dart';
 import 'package:hexco_app/src/chat/domain/usecases/get_conversation_usecase.dart';
 import 'package:hexco_app/src/chat/domain/usecases/get_message_usecase.dart';
 import 'package:hexco_app/src/chat/domain/usecases/messaging_usecase.dart';
+import 'package:hydrated_bloc/hydrated_bloc.dart';
 
 part 'messaging_bloc_event.dart';
 part 'messaging_bloc_state.dart';
 
-class MessagingBloc extends Bloc<MessagingEvent, MessagingState> {
+class MessagingBloc extends HydratedBloc<MessagingEvent, MessagingState> {
   final SendMessageUseCase sendMessage;
   final GetMessagesUseCase getMessages;
   final GetConversationsUseCase getConversations;
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+
   MessagingBloc(
       {required this.sendMessage,
       required this.getMessages,
       required this.getConversations})
-      : super(MessagingInitial()) {
+      : super(const MessagingInitial()) {
     on<SendMessageEvent>(_onSendMessage);
     on<LoadMessagesEvent>(_onLoadMessages);
     on<LoadConversationsEvent>(_onLoadConversations);
+    on<ResetMessagingEvent>((event, emit) => emit(const MessagingInitial()));
+  }
+
+  @override
+  MessagingState? fromJson(Map<String, dynamic> json) {
+    try {
+      final conversations = (json['conversations'] as List?)
+          ?.map((e) => ConversationEntity.fromMap(e as Map<String, dynamic>))
+          .toList();
+      return MessagingState(conversations: conversations ?? []);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Map<String, dynamic>? toJson(MessagingState state) {
+    return {
+      'conversations': state.conversations.map((e) => e.toMap()).toList(),
+    };
   }
 
   String _getConversationId(String userId1, String userId2) {
@@ -38,15 +57,37 @@ class MessagingBloc extends Bloc<MessagingEvent, MessagingState> {
     LoadConversationsEvent event,
     Emitter<MessagingState> emit,
   ) async {
-    emit(MessagingLoading());
+    if (state.conversations.isEmpty) {
+      emit(state.copyWith(isLoading: true));
+    }
+
     try {
       final result = await getConversations.call(params: const NoParams());
-      result.fold(
-        (failure) => emit(MessagingError(failure.message)),
-        (stream) => emit(ConversationsLoadedStream(stream)),
+      await result.fold(
+        (failure) async => emit(state.copyWith(
+          error: failure.message,
+          isLoading: false,
+        )),
+        (stream) async {
+          await emit.forEach<List<ConversationEntity>>(
+            stream,
+            onData: (conversations) => state.copyWith(
+              conversations: conversations,
+              isLoading: false,
+              error: null,
+            ),
+            onError: (e, _) => state.copyWith(
+              error: e.toString(),
+              isLoading: false,
+            ),
+          );
+        },
       );
     } catch (e) {
-      emit(MessagingError('Failed to load conversations: $e'));
+      emit(state.copyWith(
+        error: 'Failed to load conversations: $e',
+        isLoading: false,
+      ));
     }
   }
 
@@ -54,10 +95,6 @@ class MessagingBloc extends Bloc<MessagingEvent, MessagingState> {
     SendMessageEvent event,
     Emitter<MessagingState> emit,
   ) async {
-    // We do NOT emit Loading or MessageSent here.
-    // Emitting a new state would replace 'MessagesLoadedStream', causing the UI to go blank.
-    // The Firestore stream will automatically pick up the new message and update the UI.
-
     try {
       final message = MessageEntity(
         id: _firestore.collection('messages').doc().id,
@@ -71,12 +108,10 @@ class MessagingBloc extends Bloc<MessagingEvent, MessagingState> {
       final result = await sendMessage(params: message);
       result.fold(
         (failure) {
-          // Ideally we would emit an error state here, but that would also hide the list.
-          // For now, we log it. A better approach would be to have a separate 'actionStatus' stream or use a 'SideEffect' pattern.
           print('Error sending message: ${failure.message}');
         },
         (_) {
-          // Success! Do nothing. The stream will update.
+          // Success! Stream will pick it up
         },
       );
     } catch (e) {
@@ -88,23 +123,22 @@ class MessagingBloc extends Bloc<MessagingEvent, MessagingState> {
     LoadMessagesEvent event,
     Emitter<MessagingState> emit,
   ) async {
-    emit(MessagingLoading());
+    // Reset messages when switching chat to avoid showing old ones
+    emit(state.copyWith(messages: []));
+
+    if (state.messages.isEmpty) {
+      emit(state.copyWith(isLoading: true));
+    }
 
     try {
-      print(
-          'DEBUG: _onLoadMessages called for otherUser: ${event.otherUserId}');
-
       final currentUserId = FirebaseAuth.instance.currentUser?.uid;
       if (currentUserId == null) {
-        print('DEBUG: User not authenticated');
-        emit(const MessagingError('User not authenticated'));
+        emit(state.copyWith(error: 'User not authenticated', isLoading: false));
         return;
       }
 
-      // Mark as read
       final conversationId =
           _getConversationId(currentUserId, event.otherUserId);
-      print('DEBUG: Generated conversationId: $conversationId');
 
       _firestore.collection('conversations').doc(conversationId).update({
         'unreadCount_$currentUserId': 0,
@@ -115,17 +149,31 @@ class MessagingBloc extends Bloc<MessagingEvent, MessagingState> {
         otherUserId: event.otherUserId,
       ));
 
-      result.fold(
-        (failure) {
-          emit(MessagingError(failure.message));
-        },
-        (messageStream) {
-          // Instead of using emit.forEach(), directly emit the stream
-          emit(MessagesLoadedStream(messageStream));
+      await result.fold(
+        (failure) async => emit(state.copyWith(
+          error: failure.message,
+          isLoading: false,
+        )),
+        (messageStream) async {
+          await emit.forEach<List<MessageEntity>>(
+            messageStream,
+            onData: (messages) => state.copyWith(
+              messages: messages,
+              isLoading: false,
+              error: null,
+            ),
+            onError: (e, _) => state.copyWith(
+              error: e.toString(),
+              isLoading: false,
+            ),
+          );
         },
       );
     } catch (e) {
-      emit(MessagingError('Failed to load messages: ${e.toString()}'));
+      emit(state.copyWith(
+        error: 'Failed to load messages: ${e.toString()}',
+        isLoading: false,
+      ));
     }
   }
 }

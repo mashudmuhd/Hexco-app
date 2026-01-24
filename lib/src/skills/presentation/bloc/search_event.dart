@@ -7,3 +7,7 @@ class SearchUsersEvent extends SearchEvent {
 }
 
 class ClearSearchEvent extends SearchEvent {}
+
+class GetWinnersEvent extends SearchEvent {}
+
+class ResetSearchEvent extends SearchEvent {}

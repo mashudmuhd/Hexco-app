@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hexco_app/core/auth_service.dart';
+import 'package:hexco_app/core/configs/theme/app_colors.dart';
 import 'package:hexco_app/service_locator.dart';
-import 'package:hexco_app/src/chat/domain/entities/message_entity.dart';
 import 'package:hexco_app/src/chat/presentation/bloc/messaging_bloc_bloc.dart';
 import 'package:hexco_app/src/chat/presentation/widgets/chat_bubble.dart';
+import 'package:hexco_app/common/widgets/loading/lottie_loading.dart';
+import 'package:hexco_app/common/widgets/empty_state/modern_empty_state.dart';
+import 'package:hexco_app/common/bloc/connectivity/connectivity_bloc.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key});
@@ -58,17 +62,51 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Row(
-          children: [
-            CircleAvatar(
-              backgroundImage: receiverProfile.isNotEmpty
-                  ? NetworkImage(receiverProfile)
-                  : null,
-              child: receiverProfile.isEmpty ? const Icon(Icons.person) : null,
-            ),
-            const SizedBox(width: 12),
-            Text(receiverName),
-          ],
+        backgroundColor: AppColors.backgroundColor,
+        elevation: 0,
+        centerTitle: false,
+        automaticallyImplyLeading: false,
+        titleSpacing: 0,
+        title: Padding(
+          padding: const EdgeInsets.only(left: 8.0),
+          child: Row(
+            children: [
+              IconButton(
+                icon: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.arrow_back_ios_new_rounded,
+                      color: Colors.white, size: 20),
+                ),
+                onPressed: () => context.pop(),
+              ),
+              const SizedBox(width: 4),
+              CircleAvatar(
+                radius: 18,
+                backgroundColor: Colors.white.withOpacity(0.1),
+                backgroundImage: receiverProfile.isNotEmpty
+                    ? NetworkImage(receiverProfile)
+                    : null,
+                child: receiverProfile.isEmpty
+                    ? const Icon(Icons.person, color: Colors.white, size: 20)
+                    : null,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  receiverName,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
       body: Column(
@@ -76,98 +114,141 @@ class _ChatScreenState extends State<ChatScreen> {
           Expanded(
             child: BlocBuilder<MessagingBloc, MessagingState>(
               builder: (context, state) {
-                if (state is MessagingLoading) {
-                  return const Center(child: CircularProgressIndicator());
-                } else if (state is MessagingError) {
-                  return Center(child: Text(state.message));
-                } else if (state is MessagesLoadedStream) {
-                  return StreamBuilder<List<MessageEntity>>(
-                    stream: state.messagesStream,
-                    builder: (context, snapshot) {
-                      if (snapshot.connectionState == ConnectionState.waiting) {
-                        return const Center(child: CircularProgressIndicator());
-                      } else if (snapshot.hasError) {
-                        return Center(child: Text('Error: ${snapshot.error}'));
-                      } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                        return const Center(child: Text('No messages.'));
-                      } else {
-                        final messages = snapshot.data!;
-                        return Container(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                Colors.purple.shade700,
-                                Colors.purple.shade500,
-                              ],
-                            ),
-                          ),
-                          child: ListView.builder(
-                            reverse: true,
-                            controller: _scrollController,
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            itemCount: messages.length,
-                            itemBuilder: (context, index) {
-                              final message = messages[index];
-                              final isSentByMe = message.senderId == senderId;
-                              return ChatBubble(
-                                message: message,
-                                isSentByMe: isSentByMe,
-                                receiverName: receiverName,
-                              );
-                            },
-                          ),
-                        );
-                      }
-                    },
-                  );
-                } else {
-                  return Container();
+                if (state.isLoading && state.messages.isEmpty) {
+                  return const LottieLoading();
                 }
+
+                final messages = state.messages;
+
+                if (messages.isEmpty && state.error != null) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(20.0),
+                      child: Text(
+                        state.error!,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.white70),
+                      ),
+                    ),
+                  );
+                }
+
+                if (messages.isEmpty) {
+                  return const ModernEmptyState(
+                    icon: Icons.forum_outlined,
+                    title: 'No Messages Yet',
+                    subtitle: 'Your conversation starts here. Say hello!',
+                  );
+                }
+
+                return Container(
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        AppColors.backgroundColor,
+                        AppColors.primaryColor,
+                      ],
+                    ),
+                  ),
+                  child: ListView.builder(
+                    reverse: true,
+                    controller: _scrollController,
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    itemCount: messages.length,
+                    itemBuilder: (context, index) {
+                      final message = messages[index];
+                      final isSentByMe = message.senderId == senderId;
+                      return ChatBubble(
+                        message: message,
+                        isSentByMe: isSentByMe,
+                        receiverName: receiverName,
+                      );
+                    },
+                  ),
+                );
               },
             ),
           ),
-          ValueListenableBuilder<bool>(
-            valueListenable: _canSend,
-            builder: (context, canSend, _) {
-              return Container(
+          Container(
+            color: AppColors.primaryColor,
+            child: SafeArea(
+              child: Container(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-                color: Colors.grey[200],
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _messageController,
-                        onChanged: (_) => _listenToInput(),
-                        decoration: InputDecoration(
-                          hintText: 'Type a message...',
-                          filled: true,
-                          fillColor: Colors.white,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(30),
-                            borderSide: BorderSide.none,
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                child: ValueListenableBuilder<bool>(
+                  valueListenable: _canSend,
+                  builder: (context, canSend, _) {
+                    return Row(
+                      children: [
+                        Expanded(
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(30),
+                              border: Border.all(
+                                color: Colors.white.withOpacity(0.2),
+                                width: 0.5,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: TextField(
+                                    controller: _messageController,
+                                    onChanged: (_) => _listenToInput(),
+                                    style: const TextStyle(color: Colors.white),
+                                    decoration: const InputDecoration(
+                                      hintText: 'Type a message...',
+                                      hintStyle:
+                                          TextStyle(color: Colors.white54),
+                                      border: InputBorder.none,
+                                      contentPadding:
+                                          EdgeInsets.symmetric(horizontal: 10),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                              ],
+                            ),
                           ),
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 20, vertical: 12),
                         ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    CircleAvatar(
-                      backgroundColor: canSend ? Colors.blue : Colors.grey,
-                      child: IconButton(
-                        icon: const Icon(Icons.send, color: Colors.white),
-                        onPressed: canSend
-                            ? () => _sendMessage(context, receiverId)
-                            : null,
-                      ),
-                    ),
-                  ],
+                        const SizedBox(width: 12),
+                        Container(
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: canSend
+                                ? const LinearGradient(
+                                    colors: [
+                                      Color(0xffAB96F7),
+                                      Color(0xff7553A0),
+                                    ],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  )
+                                : null,
+                            color:
+                                canSend ? null : Colors.white.withOpacity(0.1),
+                          ),
+                          child: IconButton(
+                            icon: Icon(
+                              Icons.send_rounded,
+                              color: canSend ? Colors.white : Colors.white24,
+                              size: 20,
+                            ),
+                            onPressed: canSend
+                                ? () => _sendMessage(context, receiverId)
+                                : null,
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
-              );
-            },
+              ),
+            ),
           ),
         ],
       ),
@@ -179,6 +260,13 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   void _sendMessage(BuildContext context, String receiverId) {
+    // Check connectivity before sending
+    final connectivityStatus = context.read<ConnectivityBloc>().state.status;
+    if (connectivityStatus == ConnectivityStatus.disconnected) {
+      // Do nothing, the global overlay will be visible and handle the error UI
+      return;
+    }
+
     final text = _messageController.text.trim();
     if (text.isNotEmpty) {
       context.read<MessagingBloc>().add(

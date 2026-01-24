@@ -7,38 +7,51 @@ import '../models/profile_model.dart';
 
 abstract class GetProfileDataSource {
   ResultFuture<ProfileModel> getUser(String userID);
+  ResultVoid updateProfile(ProfileModel profile);
 }
 
-
-class GetProfileDataSourceImp implements GetProfileDataSource{
+class GetProfileDataSourceImp implements GetProfileDataSource {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
   @override
-  ResultFuture<ProfileModel> getUser(String userID)async {
-  try{
-    // Get user document from Firestore
-    final docSnapshot = await _firestore
-        .collection('users')
-        .doc(userID)
-        .get();
-    if (!docSnapshot.exists) {
-      return const Left(ServerFailure('User not found'));
+  ResultFuture<ProfileModel> getUser(String userID) async {
+    try {
+      // Get user document from Firestore
+      final docSnapshot =
+          await _firestore.collection('users').doc(userID).get();
+      if (!docSnapshot.exists) {
+        return const Left(ServerFailure('User not found'));
+      }
+      // Convert document data to ProfileModel
+      final profile = ProfileModel.fromFirestore(
+        docSnapshot.data() as Map<String, dynamic>,
+        docSnapshot.id,
+      );
+      return Right(profile);
+    } on FirebaseException catch (e) {
+      final message = _handleFirestoreError(e);
+      return Left(ServerFailure(message));
+    } catch (e) {
+      return const Left(ServerFailure('Failed to fetch user profile'));
     }
-    // Convert document data to ProfileModel
-    final profile = ProfileModel.fromFirestore(
-      docSnapshot.data() as Map<String, dynamic>,
-      docSnapshot.id,
-    );
-    return Right(profile);
   }
-  on FirebaseException catch (e) {
-    final message = _handleFirestoreError(e);
-    return Left(ServerFailure(message));
+
+  @override
+  ResultVoid updateProfile(ProfileModel profile) async {
+    try {
+      await _firestore
+          .collection('users')
+          .doc(profile.uid)
+          .update(profile.toMap());
+      return const Right(null);
+    } on FirebaseException catch (e) {
+      final message = _handleFirestoreError(e);
+      return Left(ServerFailure(message));
+    } catch (e) {
+      return const Left(ServerFailure('Failed to update user profile'));
+    }
   }
-  catch(e){
-    return const Left(ServerFailure('Failed to fetch user profile'));
-  }
-  }
+
   String _handleFirestoreError(FirebaseException e) {
     switch (e.code) {
       case 'permission-denied':
@@ -51,6 +64,4 @@ class GetProfileDataSourceImp implements GetProfileDataSource{
         return 'Failed to fetch user data: ${e.message}';
     }
   }
-
-
 }

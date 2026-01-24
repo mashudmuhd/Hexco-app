@@ -13,7 +13,47 @@ class NotificationService {
 
   // Initialize Notifications
   Future<void> initialize() async {
-    // 1. Request Permission
+    // Initialize Local Notifications
+    await _initLocalNotifications();
+
+    // Handle Foreground Messages
+    FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+      print('Got a message whilst in the foreground!');
+
+      // Check if I am the sender, if so, ignore the notification
+      final senderId = message.data['senderId'];
+      final currentUserId = _auth.currentUser?.uid;
+
+      if (senderId != null && senderId == currentUserId) {
+        print('Skipping notification from self');
+        return;
+      }
+
+      // Show Local Notification
+      RemoteNotification? notification = message.notification;
+      AndroidNotification? android = message.notification?.android;
+
+      if (notification != null && android != null) {
+        _showLocalNotification(notification);
+      }
+    });
+
+    // 3. Listen to Token Refresh
+    _firebaseMessaging.onTokenRefresh.listen(_saveTokenToDatabase);
+
+    // Attempt to get token if already authorized
+    _firebaseMessaging.getNotificationSettings().then((settings) {
+      if (settings.authorizationStatus == AuthorizationStatus.authorized) {
+        _firebaseMessaging.getToken().then((token) {
+          if (token != null) {
+            _saveTokenToDatabase(token);
+          }
+        });
+      }
+    });
+  }
+
+  Future<void> requestPermission() async {
     NotificationSettings settings = await _firebaseMessaging.requestPermission(
       alert: true,
       badge: true,
@@ -22,32 +62,10 @@ class NotificationService {
 
     if (settings.authorizationStatus == AuthorizationStatus.authorized) {
       print('User granted permission');
-
-      // Initialize Local Notifications
-      await _initLocalNotifications();
-
-      // 2. Get and Save Token
       String? token = await _firebaseMessaging.getToken();
       if (token != null) {
-        print('FCM Token: $token');
         await _saveTokenToDatabase(token);
       }
-
-      // 3. Listen to Token Refresh
-      _firebaseMessaging.onTokenRefresh.listen(_saveTokenToDatabase);
-
-      // 4. Handle Foreground Messages
-      FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-        print('Got a message whilst in the foreground!');
-
-        // Show Local Notification
-        RemoteNotification? notification = message.notification;
-        AndroidNotification? android = message.notification?.android;
-
-        if (notification != null && android != null) {
-          _showLocalNotification(notification);
-        }
-      });
     } else {
       print('User declined or has not accepted permission');
     }

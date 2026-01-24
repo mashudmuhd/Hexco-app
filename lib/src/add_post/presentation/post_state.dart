@@ -1,41 +1,36 @@
-// post_state.dart
 part of 'post_bloc.dart';
 
-abstract class PostState extends Equatable {
-  const PostState();
-
-  @override
-  List<Object> get props => [];
-}
-
-class PostInitial extends PostState {}
-
-class PostLoading extends PostState {}
-
-class PostLoaded extends PostState {
+class PostState extends Equatable {
   final List<PostEntity> posts;
-  const PostLoaded(this.posts);
+  final bool isLoading;
+  final String? error;
+  final bool postCreated;
+
+  const PostState({
+    this.posts = const [],
+    this.isLoading = false,
+    this.error,
+    this.postCreated = false,
+  });
+
+  PostState copyWith({
+    List<PostEntity>? posts,
+    bool? isLoading,
+    String? error,
+    bool? postCreated,
+  }) {
+    return PostState(
+      posts: posts ?? this.posts,
+      isLoading: isLoading ?? this.isLoading,
+      error: error ?? this.error,
+      postCreated: postCreated ?? this.postCreated,
+    );
+  }
 
   @override
-  List<Object> get props => [posts];
+  List<Object?> get props => [posts, isLoading, error, postCreated];
 }
 
-class PostError extends PostState {
-  final String message;
-
-  const PostError(this.message);
-
-  @override
-  List<Object> get props => [message];
-}
-
-class PostCreated extends PostState {}
-
-class LikeToggled extends PostState {
-  final String postId;
-
-  const LikeToggled(this.postId);
-
-  @override
-  List<Object> get props => [postId];
+class PostInitial extends PostState {
+  const PostInitial() : super();
 }
