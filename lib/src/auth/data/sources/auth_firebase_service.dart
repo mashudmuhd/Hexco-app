@@ -20,6 +20,7 @@ abstract class AuthFirebaseService {
   ResultVoid signInWithX();
   ResultVoid logout();
   ResultVoid sendPasswordResetEmail(String email);
+  ResultVoid deleteAccount();
 }
 
 class AuthFirebaseServiceImp extends AuthFirebaseService {
@@ -155,6 +156,60 @@ class AuthFirebaseServiceImp extends AuthFirebaseService {
       return Left(ServerFailure(e.message ?? 'Failed to send reset email'));
     } catch (e) {
       return Left(ServerFailure('An error occurred: $e'));
+    }
+  }
+
+  @override
+  ResultVoid deleteAccount() async {
+    try {
+      final currentUser = _auth.currentUser;
+      if (currentUser == null) {
+        return Left(ServerFailure('No authenticated user found.'));
+      }
+
+      final String uid = currentUser.uid;
+
+      // 1. Delete user posts from Firestore
+      try {
+        final postsSnapshot = await _firestore
+            .collection('posts')
+            .where('userId', isEqualTo: uid)
+            .get();
+        final batch = _firestore.batch();
+        for (final doc in postsSnapshot.docs) {
+          batch.delete(doc.reference);
+        }
+        await batch.commit();
+      } catch (e) {
+        Logger().w('Error cleaning up user posts during deletion: $e');
+      }
+
+      // 2. Delete user profile document from Firestore
+      try {
+        await _firestore.collection('users').doc(uid).delete();
+      } catch (e) {
+        Logger().w('Error deleting user profile doc from Firestore: $e');
+      }
+
+      // 3. Delete Firebase Auth user
+      await currentUser.delete();
+
+      // 4. Clear local session & cached authentication data
+      final authService = sl<AuthService>();
+      await authService.clearAuthData();
+
+      return const Right(null);
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'requires-recent-login') {
+        return Left(ServerFailure(
+            'For security purposes, this operation requires a recent sign-in. Please log out, sign in again, and retry deleting your account.'));
+      }
+      String message = _handleFirebaseAuthError(e);
+      Logger().w(message);
+      return Left(ServerFailure(message));
+    } catch (e) {
+      Logger().e('Account deletion error: $e');
+      return Left(ServerFailure('Failed to delete account: $e'));
     }
   }
 

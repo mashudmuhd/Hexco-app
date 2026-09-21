@@ -42,4 +42,9 @@ class AuthRepositoryImpl extends AuthRepository {
   ResultVoid signInWithX() async {
     return await sl<AuthFirebaseService>().signInWithX();
   }
+
+  @override
+  ResultVoid deleteAccount() async {
+    return await sl<AuthFirebaseService>().deleteAccount();
+  }
 }

@@ -9,4 +9,5 @@ abstract class AuthRepository {
   ResultVoid signInWithX();
   ResultVoid logout();
   ResultVoid resetPassword(String email);
+  ResultVoid deleteAccount();
 }

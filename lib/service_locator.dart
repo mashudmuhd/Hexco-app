@@ -15,6 +15,7 @@ import 'package:hexco_app/src/auth/domain/respository/auth_repository.dart';
 import 'package:hexco_app/src/auth/domain/usecases/sigin_in.dart';
 import 'package:hexco_app/src/auth/domain/usecases/sign_up.dart';
 import 'package:hexco_app/src/auth/domain/usecases/reset_password_usecase.dart';
+import 'package:hexco_app/src/auth/domain/usecases/delete_account_usecase.dart';
 import 'package:hexco_app/src/chat/data/repository/messaging_repository_impl.dart';
 import 'package:hexco_app/src/chat/data/sources/messaging_remote_data_source.dart';
 import 'package:hexco_app/src/chat/domain/repository/messaging_repository.dart';
@@ -69,6 +70,7 @@ Future<void> initializeDependencies() async {
   sl.registerSingleton<UserProfileUseCase>(UserProfileUseCase());
   sl.registerSingleton<UpdateProfileUseCase>(UpdateProfileUseCase());
   sl.registerSingleton<ResetPasswordUseCase>(ResetPasswordUseCase());
+  sl.registerSingleton<DeleteAccountUseCase>(DeleteAccountUseCase());
   sl.registerLazySingleton(() => SignInWithGoogleUseCase(sl<AuthRepository>()));
   sl.registerLazySingleton(
       () => SignInWithFacebookUseCase(sl<AuthRepository>()));

@@ -18,6 +18,7 @@ import 'package:hexco_app/src/add_post/domain/entities/add_post_entity.dart';
 import 'package:hexco_app/src/add_post/presentation/user_posts_cubit.dart';
 import 'package:hexco_app/src/add_post/presentation/user_posts_state.dart';
 import 'package:hexco_app/src/add_post/domain/use_case/get_user_posts_usecase.dart';
+import 'package:hexco_app/src/auth/presentation/bloc/delete_account/delete_account_cubit.dart';
 import 'profile_grid_item.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -73,44 +74,115 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
+  Future<void> _deleteAccount(BuildContext context) async {
+    try {
+      final confirm = await AppNotifications.showPremiumDialog(
+        context: context,
+        title: 'Delete Account',
+        content:
+            'Are you sure you want to delete your account? This action cannot be undone and all your data will be permanently removed.',
+        confirmText: 'Delete',
+        cancelText: 'Cancel',
+        isDestructive: true,
+      );
+
+      if (confirm == true && context.mounted) {
+        context.read<DeleteAccountCubit>().deleteAccount();
+      }
+    } catch (e) {
+      if (context.mounted) {
+        AppNotifications.showPremiumSnackBar(
+          context,
+          'An error occurred: $e',
+          isError: true,
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (context) {
-        final userId = sl<AuthService>().getUserId();
-        final cubit =
-            UserPostsCubit(getUserPostsUseCase: sl<GetUserPostsUseCase>());
-        if (userId != null) {
-          cubit.loadUserPosts(userId);
-        }
-        return cubit;
-      },
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20.0),
-          child: BlocBuilder<ProfileCubit, ProfileState>(
-            builder: (context, state) {
-              if (state is ProfileLoading) {
-                return const LottieLoading();
-              } else if (state is ProfileError) {
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(state.message),
-                      const SizedBox(height: 20),
-                      TextButton(
-                        onPressed: () => _logout(context),
-                        child: const Text("Logout"),
-                      ),
-                    ],
-                  ),
-                );
-              } else if (state is ProfileLoaded) {
-                return _buildProfileContent(context, state.profile);
-              }
-              return _buildProfileContent(context, null);
-            },
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (context) {
+            final userId = sl<AuthService>().getUserId();
+            final cubit =
+                UserPostsCubit(getUserPostsUseCase: sl<GetUserPostsUseCase>());
+            if (userId != null) {
+              cubit.loadUserPosts(userId);
+            }
+            return cubit;
+          },
+        ),
+        BlocProvider(
+          create: (context) => DeleteAccountCubit(),
+        ),
+      ],
+      child: BlocListener<DeleteAccountCubit, DeleteAccountState>(
+        listener: (context, deleteState) {
+          if (deleteState is DeleteAccountLoading) {
+            showDialog(
+              context: context,
+              barrierDismissible: false,
+              builder: (context) => const Center(
+                child: LottieLoading(size: 70),
+              ),
+            );
+          } else if (deleteState is DeleteAccountSuccess) {
+            // Dismiss loading dialog
+            Navigator.of(context, rootNavigator: true).pop();
+
+            // Reset all blocs to stop listeners and clear data
+            context.read<PostBloc>().add(ResetPostEvent());
+            context.read<MessagingBloc>().add(ResetMessagingEvent());
+            context.read<SearchBloc>().add(ResetSearchEvent());
+            context.read<ProfileCubit>().reset();
+
+            AppNotifications.showPremiumSnackBar(
+              context,
+              'Your account has been deleted successfully.',
+            );
+
+            context.go('/sign-in');
+          } else if (deleteState is DeleteAccountFailure) {
+            // Dismiss loading dialog
+            Navigator.of(context, rootNavigator: true).pop();
+
+            AppNotifications.showPremiumSnackBar(
+              context,
+              deleteState.message,
+              isError: true,
+            );
+          }
+        },
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20.0),
+            child: BlocBuilder<ProfileCubit, ProfileState>(
+              builder: (context, state) {
+                if (state is ProfileLoading) {
+                  return const LottieLoading();
+                } else if (state is ProfileError) {
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(state.message),
+                        const SizedBox(height: 20),
+                        TextButton(
+                          onPressed: () => _logout(context),
+                          child: const Text("Logout"),
+                        ),
+                      ],
+                    ),
+                  );
+                } else if (state is ProfileLoaded) {
+                  return _buildProfileContent(context, state.profile);
+                }
+                return _buildProfileContent(context, null);
+              },
+            ),
           ),
         ),
       ),
@@ -393,6 +465,52 @@ class _ProfilePageState extends State<ProfilePage> {
                       ),
                       Icon(Icons.arrow_forward_ios_rounded,
                           color: Colors.white.withOpacity(0.3), size: 16),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 16),
+
+            // Delete Account Action
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: InkWell(
+                onTap: () => _deleteAccount(context),
+                borderRadius: BorderRadius.circular(16),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 10, horizontal: 20),
+                  decoration: BoxDecoration(
+                    color: Colors.red.withOpacity(0.08),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: Colors.red.withOpacity(0.25)),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: Colors.red.withOpacity(0.15),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.delete_forever_rounded,
+                            color: Colors.redAccent, size: 20),
+                      ),
+                      const SizedBox(width: 16),
+                      const Expanded(
+                        child: Text(
+                          "Delete Account",
+                          style: TextStyle(
+                            color: Colors.redAccent,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      Icon(Icons.arrow_forward_ios_rounded,
+                          color: Colors.redAccent.withOpacity(0.4), size: 16),
                     ],
                   ),
                 ),
